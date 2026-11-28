@@ -114,6 +114,6 @@ gradle/libs.versions.toml   依赖版本收口
 | --- | --- |
 | AndroidX（Compose、Media3、Room、WorkManager、DataStore） | Apache-2.0 |
 | Kotlin / kotlinx.coroutines | Apache-2.0 |
-| youtubedl-android 0.17.4（含捆绑的 Python、yt-dlp、FFmpeg） | GPL-3.0（捆绑组件以各自上游许可为准） |
+| youtubedl-android 0.18.1（含捆绑的 Python、QuickJS、yt-dlp、FFmpeg） | GPL-3.0（捆绑组件以各自上游许可为准） |
 
 项目整体采用 GNU GPL v3.0（见 [LICENSE](LICENSE)）：依赖的 youtubedl-android 为 GPL-3.0，分发 APK 时须同时提供对应源码。

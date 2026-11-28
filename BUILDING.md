@@ -70,7 +70,7 @@ yes | cmd //c "$(cygpath -w "$TC/sdk/cmdline-tools/latest/bin/sdkmanager.bat")" 
 | Room | 2.6.1 |
 | DataStore | 1.1.1 |
 | WorkManager | 2.10.0 |
-| youtubedl-android | 0.17.4 |
+| youtubedl-android | 0.18.1 |
 | compileSdk / targetSdk / minSdk | 35 / 35 / 26 |
 
 版本统一收口在 `gradle/libs.versions.toml`。
