@@ -9,18 +9,25 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.VerticalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -35,6 +42,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -74,6 +82,11 @@ fun FeedScreen(container: AppContainer, navController: NavController) {
     val pool = remember(context) { VideoPlayerPool(context) }
     DisposableEffect(pool) {
         onDispose { pool.release() }
+    }
+    val view = LocalView.current
+    DisposableEffect(view) {
+        view.keepScreenOn = true
+        onDispose { view.keepScreenOn = false }
     }
     LaunchedEffect(settings.whiteNoiseVolume) {
         pool.setVolume(settings.whiteNoiseVolume)
@@ -137,7 +150,7 @@ fun FeedScreen(container: AppContainer, navController: NavController) {
             ttsState.bookId == 0L && progress != null ->
                 activeController.openBook(progress.bookId, progress.chapterIndex, progress.sentenceIndex)
             ttsState.bookId == 0L ->
-                navController.navigate(SatisfyReadDestinations.SHELF)
+                navController.navigate(SatisfyReadDestinations.SHELF) { launchSingleTop = true }
             ttsState.isPlaying -> activeController.pause()
             else -> activeController.play()
         }
@@ -147,7 +160,9 @@ fun FeedScreen(container: AppContainer, navController: NavController) {
         if (feed.isEmpty()) {
             EmptyFeedContent(
                 modifier = Modifier.align(Alignment.Center),
-                onOpenShelf = { navController.navigate(SatisfyReadDestinations.SHELF) },
+                onOpenShelf = {
+                    navController.navigate(SatisfyReadDestinations.SHELF) { launchSingleTop = true }
+                },
                 onImportVideos = { videoPicker.launch(null) },
             )
         } else {
@@ -163,12 +178,23 @@ fun FeedScreen(container: AppContainer, navController: NavController) {
                         page = page,
                         isActive = page == pagerState.settledPage,
                         pool = pool,
+                        onSkip = {
+                            viewModel.markWatched(item.id)
+                            viewModel.refresh()
+                        },
                     )
                 }
             }
         }
 
         Column(modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth()) {
+            TtsStatusStrip(
+                error = ttsState.error,
+                isLoading = ttsState.isLoading,
+                onOpenSettings = {
+                    navController.navigate(SatisfyReadDestinations.SETTINGS) { launchSingleTop = true }
+                },
+            )
             SubtitleOverlay(text = ttsState.sentenceText)
             BottomCapsule(
                 title = ttsState.bookTitle.takeIf { ttsState.bookId != 0L }
@@ -189,35 +215,81 @@ fun FeedScreen(container: AppContainer, navController: NavController) {
                         viewModel.persistSpeedSetting(next)
                     }
                 },
-                onOpenShelf = { navController.navigate(SatisfyReadDestinations.SHELF) },
+                onOpenShelf = {
+                    navController.navigate(SatisfyReadDestinations.SHELF) { launchSingleTop = true }
+                },
                 onOpenToc = {
                     val bookId = ttsState.bookId.takeIf { it != 0L } ?: lastRead.book?.id
                     if (bookId != null) {
-                        navController.navigate(SatisfyReadDestinations.toc(bookId))
+                        navController.navigate(SatisfyReadDestinations.toc(bookId)) { launchSingleTop = true }
                     } else {
-                        navController.navigate(SatisfyReadDestinations.SHELF)
+                        navController.navigate(SatisfyReadDestinations.SHELF) { launchSingleTop = true }
                     }
                 },
-                onOpenSettings = { navController.navigate(SatisfyReadDestinations.SETTINGS) },
+                onOpenSettings = {
+                    navController.navigate(SatisfyReadDestinations.SETTINGS) { launchSingleTop = true }
+                },
             )
         }
     }
 }
 
 @Composable
-private fun VideoPage(item: VideoItem, page: Int, isActive: Boolean, pool: VideoPlayerPool) {
+private fun VideoPage(
+    item: VideoItem,
+    page: Int,
+    isActive: Boolean,
+    pool: VideoPlayerPool,
+    onSkip: () -> Unit,
+) {
     val holder = remember { PlayerViewHolder() }
-    AndroidView(
-        modifier = Modifier.fillMaxSize(),
-        factory = { context ->
-            (LayoutInflater.from(context).inflate(R.layout.feed_player_view, null) as PlayerView)
-                .also { holder.view = it }
-        },
-        update = { view ->
-            holder.view = view
-            pool.attach(page = page, view = view, item = item, play = isActive)
-        },
-    )
+    val slotState by pool.stateOf(page).collectAsStateWithLifecycle()
+    Box(modifier = Modifier.fillMaxSize()) {
+        AndroidView(
+            modifier = Modifier.fillMaxSize(),
+            factory = { context ->
+                (LayoutInflater.from(context).inflate(R.layout.feed_player_view, null) as PlayerView)
+                    .also { holder.view = it }
+            },
+            update = { view ->
+                holder.view = view
+                pool.attach(page = page, view = view, item = item, play = isActive)
+            },
+        )
+        if (isActive && slotState.error == null && slotState.isBuffering) {
+            CircularProgressIndicator(
+                modifier = Modifier.align(Alignment.Center).size(36.dp),
+                color = Color.White.copy(alpha = 0.8f),
+                strokeWidth = 3.dp,
+            )
+        }
+        if (isActive && slotState.error != null) {
+            Column(
+                modifier = Modifier.align(Alignment.Center).padding(horizontal = 32.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Text(
+                    text = "视频播放失败（${slotState.error}）",
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = Color.White,
+                    textAlign = TextAlign.Center,
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    OutlinedButton(
+                        onClick = { pool.retry(page) },
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
+                        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.4f)),
+                    ) {
+                        Text("重试")
+                    }
+                    Button(onClick = onSkip) {
+                        Text("跳过")
+                    }
+                }
+            }
+        }
+    }
     DisposableEffect(page, item.id) {
         onDispose {
             pool.detach(page, holder.view)
@@ -262,6 +334,44 @@ private fun EmptyFeedContent(
             border = BorderStroke(1.dp, Color.White.copy(alpha = 0.4f)),
         ) {
             Text("导入本地视频文件夹")
+        }
+    }
+}
+
+@Composable
+private fun TtsStatusStrip(error: String?, isLoading: Boolean, onOpenSettings: () -> Unit) {
+    if (error == null && !isLoading) return
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp)
+            .padding(bottom = 6.dp),
+        shape = RoundedCornerShape(16.dp),
+        color = Color.Black.copy(alpha = 0.55f),
+        contentColor = Color.White,
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (error != null) {
+                Text(
+                    text = error,
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.weight(1f),
+                )
+                TextButton(onClick = onOpenSettings) {
+                    Text("换引擎")
+                }
+            } else {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(14.dp),
+                    color = Color.White,
+                    strokeWidth = 2.dp,
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(text = "朗读加载中…", style = MaterialTheme.typography.bodySmall)
+            }
         }
     }
 }

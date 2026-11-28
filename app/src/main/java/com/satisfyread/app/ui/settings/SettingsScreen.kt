@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -218,10 +219,16 @@ fun SettingsScreen(container: AppContainer, navController: NavController) {
                 settings.fetchKeywords.forEach { keyword ->
                     InputChip(
                         selected = false,
-                        onClick = { viewModel.removeKeyword(keyword) },
+                        onClick = {},
                         label = { Text(keyword) },
                         trailingIcon = {
-                            Icon(Icons.Filled.Close, contentDescription = "删除关键词")
+                            Icon(
+                                imageVector = Icons.Filled.Close,
+                                contentDescription = "删除关键词",
+                                modifier = Modifier
+                                    .clip(CircleShape)
+                                    .clickable { viewModel.removeKeyword(keyword) },
+                            )
                         },
                     )
                 }

@@ -87,6 +87,17 @@ class SettingsRepositoryImpl(
         }
     }
 
+    override suspend fun clearProgressIf(bookId: Long) {
+        dataStore.edit { prefs ->
+            if (prefs[Keys.PROGRESS_BOOK_ID] == bookId) {
+                prefs.remove(Keys.PROGRESS_BOOK_ID)
+                prefs.remove(Keys.PROGRESS_CHAPTER)
+                prefs.remove(Keys.PROGRESS_SENTENCE)
+                prefs.remove(Keys.PROGRESS_CHAR_OFFSET)
+            }
+        }
+    }
+
     private fun Preferences.toReaderSettings(): ReaderSettings {
         val storedKeywords = this[Keys.FETCH_KEYWORDS]
             ?.split(KEYWORD_SEPARATOR)

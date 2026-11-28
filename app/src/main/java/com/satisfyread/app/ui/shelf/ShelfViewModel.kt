@@ -11,6 +11,7 @@ import com.satisfyread.app.data.importer.LocalVideoImporter
 import com.satisfyread.app.di.AppContainer
 import com.satisfyread.app.domain.model.Book
 import com.satisfyread.app.domain.repository.BookRepository
+import com.satisfyread.app.domain.repository.SettingsRepository
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -22,7 +23,8 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 class ShelfViewModel(
-    bookRepository: BookRepository,
+    private val bookRepository: BookRepository,
+    private val settingsRepository: SettingsRepository,
     private val bookImporter: BookImporter,
     private val localVideoImporter: LocalVideoImporter,
 ) : ViewModel() {
@@ -59,11 +61,25 @@ class ShelfViewModel(
         }
     }
 
+    fun deleteBook(book: Book) {
+        viewModelScope.launch {
+            runCatching {
+                bookRepository.deleteBook(book.id)
+                settingsRepository.clearProgressIf(book.id)
+            }.onSuccess {
+                _messages.emit("已删除《${book.title}》")
+            }.onFailure { error ->
+                _messages.emit("删除失败：${error.message ?: "未知错误"}")
+            }
+        }
+    }
+
     companion object {
         fun factory(container: AppContainer): ViewModelProvider.Factory = viewModelFactory {
             initializer {
                 ShelfViewModel(
                     bookRepository = container.bookRepository,
+                    settingsRepository = container.settingsRepository,
                     bookImporter = container.bookImporter,
                     localVideoImporter = container.localVideoImporter,
                 )

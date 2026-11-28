@@ -13,4 +13,5 @@ interface SettingsRepository {
     suspend fun setPoolTarget(target: Int)
     suspend fun setVideoHeightCap(height: Int)
     suspend fun saveProgress(bookId: Long, chapterIndex: Int, sentenceIndex: Int, charOffset: Int)
+    suspend fun clearProgressIf(bookId: Long)
 }

@@ -5,6 +5,7 @@ import android.net.Uri
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
@@ -12,6 +13,9 @@ import androidx.media3.ui.PlayerView
 import com.satisfyread.app.domain.model.ReaderSettings
 import com.satisfyread.app.domain.model.VideoItem
 import java.io.File
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 
 /**
  * 全局限定 2 个 ExoPlayer（页面按奇偶复用）：
@@ -21,17 +25,23 @@ import java.io.File
 @UnstableApi
 class VideoPlayerPool(context: Context) {
 
+    data class SlotState(val isBuffering: Boolean = false, val error: String? = null)
+
     private val appContext = context.applicationContext
-    private val players: List<ExoPlayer> = List(SLOT_COUNT) { buildPlayer() }
+    private val slotStates = List(SLOT_COUNT) { MutableStateFlow(SlotState()) }
+    private val players: List<ExoPlayer> = List(SLOT_COUNT) { slot -> buildPlayer(slot) }
     private val boundItemIds = arrayOfNulls<Long>(SLOT_COUNT)
     private val boundPages = IntArray(SLOT_COUNT) { -1 }
     private var volume = ReaderSettings.DEFAULT_WHITE_NOISE_VOLUME
+
+    fun stateOf(page: Int): StateFlow<SlotState> = slotStates[slotOf(page)].asStateFlow()
 
     fun attach(page: Int, view: PlayerView, item: VideoItem, play: Boolean) {
         val slot = slotOf(page)
         val player = players[slot]
         if (boundItemIds[slot] != item.id) {
             boundItemIds[slot] = item.id
+            slotStates[slot].value = SlotState()
             player.setMediaItem(mediaItem(item))
             player.prepare()
         }
@@ -59,6 +69,13 @@ class VideoPlayerPool(context: Context) {
         players[slot].playWhenReady = play
     }
 
+    fun retry(page: Int) {
+        val slot = slotOf(page)
+        if (boundPages[slot] != page) return
+        slotStates[slot].value = SlotState()
+        players[slot].prepare()
+    }
+
     fun pauseAll() {
         players.forEach { it.pause() }
     }
@@ -72,7 +89,7 @@ class VideoPlayerPool(context: Context) {
         players.forEach { it.release() }
     }
 
-    private fun buildPlayer(): ExoPlayer {
+    private fun buildPlayer(slot: Int): ExoPlayer {
         val audioAttributes = AudioAttributes.Builder()
             .setUsage(C.USAGE_MEDIA)
             .setContentType(C.AUDIO_CONTENT_TYPE_MOVIE)
@@ -84,6 +101,22 @@ class VideoPlayerPool(context: Context) {
                 repeatMode = Player.REPEAT_MODE_ONE
                 volume = this@VideoPlayerPool.volume
                 playWhenReady = false
+                addListener(
+                    object : Player.Listener {
+                        override fun onPlaybackStateChanged(playbackState: Int) {
+                            val current = slotStates[slot].value
+                            slotStates[slot].value = when (playbackState) {
+                                Player.STATE_BUFFERING -> current.copy(isBuffering = true)
+                                Player.STATE_READY -> SlotState()
+                                else -> current.copy(isBuffering = false)
+                            }
+                        }
+
+                        override fun onPlayerError(error: PlaybackException) {
+                            slotStates[slot].value = SlotState(error = error.errorCodeName)
+                        }
+                    },
+                )
             }
     }
 
