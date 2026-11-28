@@ -1,0 +1,34 @@
+package com.satisfyread.app.di
+
+import android.content.Context
+import androidx.room.Room
+import com.satisfyread.app.data.local.SatisfyReadDatabase
+import com.satisfyread.app.data.preferences.SettingsRepositoryImpl
+import com.satisfyread.app.data.preferences.settingsDataStore
+import com.satisfyread.app.data.repository.BookRepositoryImpl
+import com.satisfyread.app.data.repository.VideoRepositoryImpl
+import com.satisfyread.app.domain.repository.BookRepository
+import com.satisfyread.app.domain.repository.SettingsRepository
+import com.satisfyread.app.domain.repository.VideoRepository
+
+class AppContainer(context: Context) {
+
+    private val appContext = context.applicationContext
+
+    val database: SatisfyReadDatabase by lazy {
+        Room.databaseBuilder(appContext, SatisfyReadDatabase::class.java, SatisfyReadDatabase.NAME)
+            .build()
+    }
+
+    val settingsRepository: SettingsRepository by lazy {
+        SettingsRepositoryImpl(appContext.settingsDataStore)
+    }
+
+    val bookRepository: BookRepository by lazy {
+        BookRepositoryImpl(database, database.bookDao(), database.chapterDao())
+    }
+
+    val videoRepository: VideoRepository by lazy {
+        VideoRepositoryImpl(database.videoDao())
+    }
+}

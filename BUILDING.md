@@ -1,0 +1,73 @@
+# 构建手册
+
+SatisfyRead 使用一套隔离的便携工具链构建，不修改系统 PATH / JAVA_HOME。以下命令均在 Git Bash 中执行。
+
+## 本机工具链
+
+| 组件 | 版本 | 位置 |
+| --- | --- | --- |
+| JDK | Temurin 17.0.21.1+2 | `C:\Users\ycq\.satisfyread-toolchain\jdk\jdk-17.0.21.1+2` |
+| Gradle | 8.11.1 | `C:\Users\ycq\.satisfyread-toolchain\gradle\gradle-8.11.1` |
+| Android SDK | platform-35 / build-tools 35.0.0 / platform-tools 37.0.3 | `C:\Users\ycq\.satisfyread-toolchain\sdk` |
+
+`local.properties` 已指向该 SDK，此文件不入库。
+
+## 日常构建
+
+```bash
+cd "/d/000GH more/地毯"
+export JAVA_HOME="$HOME/.satisfyread-toolchain/jdk/jdk-17.0.21.1+2"
+export PATH="$JAVA_HOME/bin:$PATH"
+./gradlew :app:assembleDebug
+```
+
+产物：`app/build/outputs/apk/debug/app-debug.apk`。
+
+首次用 Wrapper 构建时，Wrapper 会自行下载 Gradle 8.11.1 到 `~/.gradle`。国内网络慢时有两种替代：
+
+1. 直接用已装好的 Gradle：`"$HOME/.satisfyread-toolchain/gradle/gradle-8.11.1/bin/gradle" :app:assembleDebug`
+2. 把 `gradle/wrapper/gradle-wrapper.properties` 里的 `distributionUrl` 换成腾讯镜像：
+   `https://mirrors.cloud.tencent.com/gradle/gradle-8.11.1-bin.zip`
+
+## 从零重建工具链
+
+```bash
+TC="$HOME/.satisfyread-toolchain"
+mkdir -p "$TC/downloads" "$TC/sdk/licenses" "$TC/jdk" "$TC/gradle"
+cd "$TC"
+
+curl -L --fail -o downloads/jdk17.zip \
+  https://mirrors.tuna.tsinghua.edu.cn/Adoptium/17/jdk/x64/windows/OpenJDK17U-jdk_x64_windows_hotspot_17.0.21.1_2.zip
+unzip -q -o downloads/jdk17.zip -d jdk
+
+curl -L --fail -o downloads/gradle.zip \
+  https://mirrors.cloud.tencent.com/gradle/gradle-8.11.1-bin.zip
+unzip -q -o downloads/gradle.zip -d gradle
+
+curl -L --fail -o downloads/cmdline-tools.zip \
+  https://dl.google.com/android/repository/commandlinetools-win-11076708_latest.zip
+rm -rf sdk/tmp-cmdline && mkdir -p sdk/tmp-cmdline sdk/cmdline-tools
+unzip -q -o downloads/cmdline-tools.zip -d sdk/tmp-cmdline
+mv sdk/tmp-cmdline/cmdline-tools sdk/cmdline-tools/latest
+
+export JAVA_HOME=$(ls -d "$TC"/jdk/jdk-17* | head -1)
+yes | cmd //c "$(cygpath -w "$TC/sdk/cmdline-tools/latest/bin/sdkmanager.bat")" \
+  --sdk_root="$(cygpath -w "$TC/sdk")" \
+  "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+```
+
+## 依赖版本
+
+| 依赖 | 版本 |
+| --- | --- |
+| AGP | 8.7.3 |
+| Kotlin / KSP | 2.0.21 / 2.0.21-1.0.28 |
+| Compose BOM | 2024.12.01 |
+| Media3 | 1.5.1 |
+| Room | 2.6.1 |
+| DataStore | 1.1.1 |
+| WorkManager | 2.10.0 |
+| youtubedl-android | 0.17.4 |
+| compileSdk / targetSdk / minSdk | 35 / 35 / 26 |
+
+版本统一收口在 `gradle/libs.versions.toml`。
