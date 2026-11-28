@@ -2,8 +2,8 @@ package com.satisfyread.app.di
 
 import android.content.Context
 import androidx.room.Room
+import com.satisfyread.app.data.importer.BookImporter
 import com.satisfyread.app.data.importer.LocalVideoImporter
-import com.satisfyread.app.data.importer.TxtImporter
 import com.satisfyread.app.data.local.SatisfyReadDatabase
 import com.satisfyread.app.data.preferences.SettingsRepositoryImpl
 import com.satisfyread.app.data.preferences.settingsDataStore
@@ -39,7 +39,7 @@ class AppContainer(context: Context) {
 
     val bookTextStore: BookTextStore by lazy { BookTextStore() }
 
-    val txtImporter: TxtImporter by lazy { TxtImporter(appContext, bookRepository) }
+    val bookImporter: BookImporter by lazy { BookImporter(appContext, bookRepository) }
 
     val localVideoImporter: LocalVideoImporter by lazy { LocalVideoImporter(appContext, videoRepository) }
 

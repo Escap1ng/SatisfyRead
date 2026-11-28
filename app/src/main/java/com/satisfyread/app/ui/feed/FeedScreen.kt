@@ -247,14 +247,14 @@ private fun EmptyFeedContent(
             color = Color.White,
         )
         Text(
-            text = "导入 TXT 小说后，在目录里选一章就能边看边听；也可以先导入本地视频文件夹。",
+            text = "导入 TXT / EPUB / DOCX 后，在目录里选一章就能边看边听；也可以先导入本地视频文件夹。",
             style = MaterialTheme.typography.bodyMedium,
             color = Color.White.copy(alpha = 0.7f),
             textAlign = TextAlign.Center,
         )
         Spacer(modifier = Modifier.height(8.dp))
         Button(onClick = onOpenShelf) {
-            Text("去书架导入 TXT")
+            Text("去书架导入图书")
         }
         OutlinedButton(
             onClick = onImportVideos,

@@ -87,10 +87,19 @@ fun ShelfScreen(container: AppContainer, navController: NavController) {
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Button(
-                    onClick = { txtPicker.launch(arrayOf("text/plain", "application/octet-stream")) },
+                    onClick = {
+                        txtPicker.launch(
+                            arrayOf(
+                                "text/plain",
+                                "application/epub+zip",
+                                "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                                "application/octet-stream",
+                            ),
+                        )
+                    },
                     modifier = Modifier.weight(1f),
                 ) {
-                    Text("导入 TXT")
+                    Text("导入图书")
                 }
                 OutlinedButton(
                     onClick = { videoPicker.launch(null) },
@@ -105,7 +114,7 @@ fun ShelfScreen(container: AppContainer, navController: NavController) {
             if (books.isEmpty() && !importing) {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Text(
-                        text = "还没有书籍，先导入一本 TXT 吧",
+                        text = "还没有书籍，先导入一本吧（支持 TXT / EPUB / DOCX）",
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

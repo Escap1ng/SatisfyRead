@@ -6,8 +6,8 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.satisfyread.app.data.importer.BookImporter
 import com.satisfyread.app.data.importer.LocalVideoImporter
-import com.satisfyread.app.data.importer.TxtImporter
 import com.satisfyread.app.di.AppContainer
 import com.satisfyread.app.domain.model.Book
 import com.satisfyread.app.domain.repository.BookRepository
@@ -23,7 +23,7 @@ import kotlinx.coroutines.launch
 
 class ShelfViewModel(
     bookRepository: BookRepository,
-    private val txtImporter: TxtImporter,
+    private val bookImporter: BookImporter,
     private val localVideoImporter: LocalVideoImporter,
 ) : ViewModel() {
 
@@ -39,13 +39,13 @@ class ShelfViewModel(
     fun importTxt(uri: Uri, onImported: (Long) -> Unit) {
         viewModelScope.launch {
             _importing.value = true
-            runCatching { txtImporter.import(uri) }
+            runCatching { bookImporter.import(uri) }
                 .onSuccess { outcome ->
-                    _messages.emit("已导入《${outcome.title}》：${outcome.chapterCount} 章（${outcome.encoding}）")
+                    _messages.emit("已导入《${outcome.title}》：${outcome.chapterCount} 章（${outcome.format}）")
                     onImported(outcome.bookId)
                 }
                 .onFailure { error ->
-                    _messages.emit("导入 TXT 失败：${error.message ?: "未知错误"}")
+                    _messages.emit("导入失败：${error.message ?: "未知错误"}")
                 }
             _importing.value = false
         }
@@ -64,7 +64,7 @@ class ShelfViewModel(
             initializer {
                 ShelfViewModel(
                     bookRepository = container.bookRepository,
-                    txtImporter = container.txtImporter,
+                    bookImporter = container.bookImporter,
                     localVideoImporter = container.localVideoImporter,
                 )
             }
