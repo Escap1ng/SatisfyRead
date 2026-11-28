@@ -71,3 +71,15 @@ yes | cmd //c "$(cygpath -w "$TC/sdk/cmdline-tools/latest/bin/sdkmanager.bat")" 
 | compileSdk / targetSdk / minSdk | 35 / 35 / 26 |
 
 版本统一收口在 `gradle/libs.versions.toml`。
+
+## 许可证
+
+本项目按 GNU General Public License v3.0 发布（全文见 `LICENSE`）。由于依赖 GPL-3.0 的 youtubedl-android，分发 APK 时须同时提供对应源码。
+
+主要第三方组件及许可：
+
+| 组件 | 许可 |
+| --- | --- |
+| AndroidX（Compose、Media3、Room、WorkManager、DataStore 等） | Apache-2.0 |
+| Kotlin / kotlinx.coroutines | Apache-2.0 |
+| youtubedl-android 0.17.4（含捆绑的 Python、yt-dlp、FFmpeg） | GPL-3.0（捆绑组件以各自上游许可为准） |
