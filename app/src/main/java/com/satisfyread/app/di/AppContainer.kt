@@ -14,6 +14,7 @@ import com.satisfyread.app.data.tts.TtsEngineCatalog
 import com.satisfyread.app.domain.repository.BookRepository
 import com.satisfyread.app.domain.repository.SettingsRepository
 import com.satisfyread.app.domain.repository.VideoRepository
+import java.io.File
 
 class AppContainer(context: Context) {
 
@@ -43,4 +44,8 @@ class AppContainer(context: Context) {
     val localVideoImporter: LocalVideoImporter by lazy { LocalVideoImporter(appContext, videoRepository) }
 
     val ttsEngineCatalog: TtsEngineCatalog by lazy { TtsEngineCatalog(appContext) }
+
+    val videoFilesDir: File by lazy {
+        File(appContext.filesDir, "videos/fetched").apply { mkdirs() }
+    }
 }

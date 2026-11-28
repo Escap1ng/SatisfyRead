@@ -55,6 +55,7 @@ import com.satisfyread.app.ui.navigation.SatisfyReadDestinations
 import com.satisfyread.app.ui.tts.LocalTtsController
 import com.satisfyread.app.ui.tts.openBook
 import com.satisfyread.app.ui.tts.skipSentences
+import com.satisfyread.app.work.VideoPoolScheduler
 
 private val SPEED_STEPS = listOf(0.75f, 1.0f, 1.25f, 1.5f, 2.0f, 2.5f)
 
@@ -63,6 +64,7 @@ fun FeedScreen(container: AppContainer, navController: NavController) {
     val viewModel: FeedViewModel = viewModel(factory = FeedViewModel.factory(container))
     val feed by viewModel.feedItems.collectAsStateWithLifecycle()
     val lastRead by viewModel.lastRead.collectAsStateWithLifecycle()
+    val availableCount by viewModel.availableCount.collectAsStateWithLifecycle()
     val settings by container.settingsRepository.settings
         .collectAsStateWithLifecycle(initialValue = ReaderSettings())
     val ttsState by TtsPlaybackBus.state.collectAsStateWithLifecycle()
@@ -75,6 +77,11 @@ fun FeedScreen(container: AppContainer, navController: NavController) {
     }
     LaunchedEffect(settings.whiteNoiseVolume) {
         pool.setVolume(settings.whiteNoiseVolume)
+    }
+    LaunchedEffect(availableCount, settings.poolTarget) {
+        if (availableCount < settings.poolTarget) {
+            VideoPoolScheduler.requestRefill(context.applicationContext)
+        }
     }
 
     val pagerState = rememberPagerState { feed.size }

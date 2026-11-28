@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -59,6 +60,39 @@ class SettingsViewModel(
         } else {
             viewModelScope.launch { settingsRepository.setTtsEnginePackage(packageName) }
         }
+    }
+
+    fun addKeyword(keyword: String) {
+        val trimmed = keyword.trim()
+        if (trimmed.isEmpty()) return
+        viewModelScope.launch {
+            val current = settingsRepository.settings.first().fetchKeywords
+            if (trimmed !in current) {
+                settingsRepository.setFetchKeywords(current + trimmed)
+            }
+        }
+    }
+
+    fun removeKeyword(keyword: String) {
+        viewModelScope.launch {
+            val current = settingsRepository.settings.first().fetchKeywords
+            val updated = current - keyword
+            if (updated.isNotEmpty()) {
+                settingsRepository.setFetchKeywords(updated)
+            }
+        }
+    }
+
+    fun setWifiOnly(enabled: Boolean) {
+        viewModelScope.launch { settingsRepository.setWifiOnlyFetch(enabled) }
+    }
+
+    fun setPoolTarget(target: Int) {
+        viewModelScope.launch { settingsRepository.setPoolTarget(target) }
+    }
+
+    fun setVideoHeightCap(height: Int) {
+        viewModelScope.launch { settingsRepository.setVideoHeightCap(height) }
     }
 
     companion object {

@@ -29,6 +29,14 @@ class VideoRepositoryImpl(
         videoDao.getById(id)?.toDomain()
     }
 
+    override suspend fun countAvailable(): Int = withContext(Dispatchers.IO) {
+        videoDao.countAvailable()
+    }
+
+    override suspend fun isKnownUrl(sourceUrl: String): Boolean = withContext(Dispatchers.IO) {
+        videoDao.existsByUrl(sourceUrl)
+    }
+
     override suspend fun enqueue(sourceUrl: String, title: String?, keyword: String?): Long? =
         withContext(Dispatchers.IO) {
             if (videoDao.existsByUrl(sourceUrl)) {
@@ -94,6 +102,20 @@ class VideoRepositoryImpl(
             }
         }
         purged
+    }
+
+    override suspend fun pruneOrphanedFiles(directory: File, minAgeMs: Long): Int = withContext(Dispatchers.IO) {
+        if (!directory.isDirectory) return@withContext 0
+        val referenced = videoDao.getAllLocalPaths().toHashSet()
+        val cutoff = System.currentTimeMillis() - minAgeMs
+        var deleted = 0
+        directory.listFiles()?.forEach { file ->
+            if (!file.isFile) return@forEach
+            if (file.absolutePath in referenced) return@forEach
+            if (file.lastModified() > cutoff) return@forEach
+            if (file.delete()) deleted += 1
+        }
+        deleted
     }
 
     private companion object {

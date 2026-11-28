@@ -1,7 +1,11 @@
 package com.satisfyread.app.ui.settings
 
+import android.widget.Toast
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -13,24 +17,34 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.InputChip
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -39,10 +53,12 @@ import androidx.navigation.NavController
 import com.satisfyread.app.di.AppContainer
 import com.satisfyread.app.domain.model.ReaderSettings
 import com.satisfyread.app.ui.tts.LocalTtsController
+import com.satisfyread.app.work.VideoPoolScheduler
 import java.util.Locale
 import kotlin.math.roundToInt
+import kotlinx.coroutines.launch
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun SettingsScreen(container: AppContainer, navController: NavController) {
     val viewModel: SettingsViewModel = viewModel(factory = SettingsViewModel.factory(container))
@@ -50,6 +66,14 @@ fun SettingsScreen(container: AppContainer, navController: NavController) {
     val engines by viewModel.engines.collectAsStateWithLifecycle()
     val scanning by viewModel.scanning.collectAsStateWithLifecycle()
     val controller = LocalTtsController.current
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val availableVideos by container.videoRepository.observeAvailableCount()
+        .collectAsStateWithLifecycle(initialValue = 0)
+
+    LaunchedEffect(settings.wifiOnlyFetch) {
+        VideoPoolScheduler.ensurePeriodic(context.applicationContext)
+    }
 
     Scaffold(
         topBar = {
@@ -135,6 +159,116 @@ fun SettingsScreen(container: AppContainer, navController: NavController) {
                         text = "未扫描到可切换引擎（可安装 MultiTTS、TTS Server 等）",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(24.dp))
+            SectionTitle("离线视频池")
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = "待看 $availableVideos / ${settings.poolTarget}",
+                    style = MaterialTheme.typography.titleSmall,
+                    modifier = Modifier.weight(1f),
+                )
+                TextButton(
+                    onClick = {
+                        scope.launch { VideoPoolScheduler.requestRefill(context.applicationContext) }
+                        Toast.makeText(context, "已加入后台抓取队列（满足网络条件时执行）", Toast.LENGTH_SHORT).show()
+                    },
+                ) {
+                    Text("立即补充")
+                }
+            }
+            Text(
+                text = "后台按关键词抓取竖屏短视频（720p/1080p MP4），仅在满足网络条件时运行；失败可改用书架里的本地视频导入。",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(text = "关键词", style = MaterialTheme.typography.titleSmall)
+            var keywordDraft by remember { mutableStateOf("") }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                OutlinedTextField(
+                    value = keywordDraft,
+                    onValueChange = { keywordDraft = it },
+                    singleLine = true,
+                    label = { Text("新关键词") },
+                    modifier = Modifier.weight(1f),
+                )
+                Button(
+                    onClick = {
+                        viewModel.addKeyword(keywordDraft)
+                        keywordDraft = ""
+                    },
+                    enabled = keywordDraft.isNotBlank(),
+                ) {
+                    Text("添加")
+                }
+            }
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                settings.fetchKeywords.forEach { keyword ->
+                    InputChip(
+                        selected = false,
+                        onClick = { viewModel.removeKeyword(keyword) },
+                        label = { Text(keyword) },
+                        trailingIcon = {
+                            Icon(Icons.Filled.Close, contentDescription = "删除关键词")
+                        },
+                    )
+                }
+            }
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(text = "仅 Wi-Fi 抓取", style = MaterialTheme.typography.bodyLarge)
+                    Text(
+                        text = "关闭后允许在蜂窝网络下补充视频池",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Switch(
+                    checked = settings.wifiOnlyFetch,
+                    onCheckedChange = { viewModel.setWifiOnly(it) },
+                )
+            }
+
+            var poolTarget by remember { mutableFloatStateOf(settings.poolTarget.toFloat()) }
+            LaunchedEffect(settings.poolTarget) { poolTarget = settings.poolTarget.toFloat() }
+            Text(
+                text = "池容量 ${poolTarget.roundToInt()} 个未看视频",
+                style = MaterialTheme.typography.titleSmall,
+                modifier = Modifier.padding(top = 8.dp),
+            )
+            Slider(
+                value = poolTarget,
+                onValueChange = { poolTarget = it },
+                valueRange = ReaderSettings.MIN_POOL_TARGET.toFloat()..ReaderSettings.MAX_POOL_TARGET.toFloat(),
+                steps = ReaderSettings.MAX_POOL_TARGET - ReaderSettings.MIN_POOL_TARGET - 1,
+                onValueChangeFinished = { viewModel.setPoolTarget(poolTarget.roundToInt()) },
+            )
+
+            Text(text = "清晰度上限", style = MaterialTheme.typography.titleSmall)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                ReaderSettings.VIDEO_HEIGHT_CAPS.forEach { cap ->
+                    FilterChip(
+                        selected = settings.videoHeightCap == cap,
+                        onClick = { viewModel.setVideoHeightCap(cap) },
+                        label = { Text("${cap}p") },
                     )
                 }
             }

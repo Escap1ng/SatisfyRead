@@ -48,6 +48,12 @@ interface VideoDao {
     @Query("UPDATE videos SET watchedAt = :watchedAt WHERE id = :id")
     suspend fun markWatched(id: Long, watchedAt: Long)
 
+    @Query("SELECT COUNT(*) FROM videos WHERE state = 'READY' AND watchedAt IS NULL AND localPath IS NOT NULL")
+    suspend fun countAvailable(): Int
+
+    @Query("SELECT localPath FROM videos WHERE localPath IS NOT NULL")
+    suspend fun getAllLocalPaths(): List<String>
+
     @Query("SELECT * FROM videos WHERE localPath = :localPath LIMIT 1")
     suspend fun getByLocalPath(localPath: String): VideoEntity?
 
