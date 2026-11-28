@@ -4,6 +4,7 @@ import com.satisfyread.app.data.local.dao.VideoDao
 import com.satisfyread.app.data.local.entity.VideoEntity
 import com.satisfyread.app.data.local.toDomain
 import com.satisfyread.app.domain.model.VideoItem
+import com.satisfyread.app.domain.model.VideoState
 import com.satisfyread.app.domain.repository.VideoRepository
 import java.io.File
 import kotlinx.coroutines.Dispatchers
@@ -45,6 +46,27 @@ class VideoRepositoryImpl(
             }
         }
 
+    override suspend fun addLocalVideo(localPath: String, title: String?, fileSizeBytes: Long): Long =
+        withContext(Dispatchers.IO) {
+            val existing = videoDao.getByLocalPath(localPath)
+            if (existing != null) {
+                videoDao.reactivate(existing.id)
+                existing.id
+            } else {
+                val rowId = videoDao.insert(
+                    VideoEntity(
+                        localPath = localPath,
+                        title = title,
+                        keyword = LOCAL_KEYWORD,
+                        fileSizeBytes = fileSizeBytes,
+                        state = VideoState.READY,
+                        createdAt = System.currentTimeMillis(),
+                    ),
+                )
+                if (rowId > 0L) rowId else videoDao.getByLocalPath(localPath)?.id ?: -1L
+            }
+        }
+
     override suspend fun markDownloading(id: Long) {
         withContext(Dispatchers.IO) { videoDao.markDownloading(id) }
     }
@@ -72,5 +94,9 @@ class VideoRepositoryImpl(
             }
         }
         purged
+    }
+
+    private companion object {
+        const val LOCAL_KEYWORD = "local"
     }
 }

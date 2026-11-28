@@ -1,0 +1,183 @@
+package com.satisfyread.app.ui.settings
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavController
+import com.satisfyread.app.di.AppContainer
+import com.satisfyread.app.domain.model.ReaderSettings
+import com.satisfyread.app.ui.tts.LocalTtsController
+import java.util.Locale
+import kotlin.math.roundToInt
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun SettingsScreen(container: AppContainer, navController: NavController) {
+    val viewModel: SettingsViewModel = viewModel(factory = SettingsViewModel.factory(container))
+    val settings by viewModel.settings.collectAsStateWithLifecycle()
+    val engines by viewModel.engines.collectAsStateWithLifecycle()
+    val scanning by viewModel.scanning.collectAsStateWithLifecycle()
+    val controller = LocalTtsController.current
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text("设置") },
+                navigationIcon = {
+                    IconButton(onClick = { navController.popBackStack() }) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "返回")
+                    }
+                },
+            )
+        },
+    ) { paddingValues ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(paddingValues)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp),
+        ) {
+            Spacer(modifier = Modifier.height(8.dp))
+            SectionTitle("朗读")
+            var speed by remember { mutableFloatStateOf(settings.ttsSpeed) }
+            LaunchedEffect(settings.ttsSpeed) { speed = settings.ttsSpeed }
+            Text(text = "语速 ${formatSpeedLabel(speed)}", style = MaterialTheme.typography.titleSmall)
+            Slider(
+                value = speed,
+                onValueChange = { speed = it },
+                valueRange = ReaderSettings.MIN_TTS_SPEED..ReaderSettings.MAX_TTS_SPEED,
+                onValueChangeFinished = { viewModel.setSpeed(speed, controller) },
+            )
+            Text(
+                text = "调节后立即从当前句重新朗读",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+
+            Spacer(modifier = Modifier.height(24.dp))
+            SectionTitle("视频白噪音")
+            var volume by remember { mutableFloatStateOf(settings.whiteNoiseVolume) }
+            LaunchedEffect(settings.whiteNoiseVolume) { volume = settings.whiteNoiseVolume }
+            Text(
+                text = "音量 ${(volume * 100).roundToInt()}%（0 为静音）",
+                style = MaterialTheme.typography.titleSmall,
+            )
+            Slider(
+                value = volume,
+                onValueChange = { volume = it },
+                valueRange = ReaderSettings.MIN_WHITE_NOISE_VOLUME..ReaderSettings.MAX_WHITE_NOISE_VOLUME,
+                onValueChangeFinished = { viewModel.setVolume(volume) },
+            )
+            Text(
+                text = "视频永不抢占音频焦点，朗读不会被视频打断",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+
+            Spacer(modifier = Modifier.height(24.dp))
+            SectionTitle("TTS 引擎")
+            if (scanning) {
+                Text(
+                    text = "正在扫描已安装引擎…",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            } else {
+                EngineRow(
+                    label = "系统默认",
+                    sub = "跟随系统 TTS 设置",
+                    selected = settings.ttsEnginePackage == null,
+                    onClick = { viewModel.selectEngine(null, controller) },
+                )
+                engines.forEach { engine ->
+                    EngineRow(
+                        label = engine.label,
+                        sub = engine.packageName,
+                        selected = settings.ttsEnginePackage == engine.packageName,
+                        onClick = { viewModel.selectEngine(engine.packageName, controller) },
+                    )
+                }
+                if (engines.isEmpty()) {
+                    Text(
+                        text = "未扫描到可切换引擎（可安装 MultiTTS、TTS Server 等）",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.height(32.dp))
+        }
+    }
+}
+
+@Composable
+private fun SectionTitle(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.titleMedium,
+        fontWeight = FontWeight.SemiBold,
+        modifier = Modifier.padding(bottom = 4.dp),
+    )
+}
+
+@Composable
+private fun EngineRow(label: String, sub: String?, selected: Boolean, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .clickable(onClick = onClick)
+            .padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        RadioButton(selected = selected, onClick = null)
+        Column(modifier = Modifier.padding(start = 4.dp)) {
+            Text(text = label, style = MaterialTheme.typography.bodyLarge)
+            if (sub != null) {
+                Text(
+                    text = sub,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
+
+private fun formatSpeedLabel(speed: Float): String {
+    val text = String.format(Locale.US, "%.2f", speed).trimEnd('0')
+    return (if (text.endsWith('.')) "${text}0" else text) + "x"
+}

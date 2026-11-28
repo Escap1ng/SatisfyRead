@@ -1,0 +1,260 @@
+package com.satisfyread.app.ui.feed
+
+import android.view.LayoutInflater
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.pager.VerticalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.media3.common.PlaybackParameters
+import androidx.media3.ui.PlayerView
+import androidx.navigation.NavController
+import com.satisfyread.app.R
+import com.satisfyread.app.di.AppContainer
+import com.satisfyread.app.domain.model.ReaderSettings
+import com.satisfyread.app.domain.model.VideoItem
+import com.satisfyread.app.playback.tts.TtsPlaybackBus
+import com.satisfyread.app.playback.video.VideoPlayerPool
+import com.satisfyread.app.ui.navigation.SatisfyReadDestinations
+import com.satisfyread.app.ui.tts.LocalTtsController
+import com.satisfyread.app.ui.tts.openBook
+import com.satisfyread.app.ui.tts.skipSentences
+
+private val SPEED_STEPS = listOf(0.75f, 1.0f, 1.25f, 1.5f, 2.0f, 2.5f)
+
+@Composable
+fun FeedScreen(container: AppContainer, navController: NavController) {
+    val viewModel: FeedViewModel = viewModel(factory = FeedViewModel.factory(container))
+    val feed by viewModel.feedItems.collectAsStateWithLifecycle()
+    val lastRead by viewModel.lastRead.collectAsStateWithLifecycle()
+    val settings by container.settingsRepository.settings
+        .collectAsStateWithLifecycle(initialValue = ReaderSettings())
+    val ttsState by TtsPlaybackBus.state.collectAsStateWithLifecycle()
+    val controller = LocalTtsController.current
+    val context = LocalContext.current
+
+    val pool = remember(context) { VideoPlayerPool(context) }
+    DisposableEffect(pool) {
+        onDispose { pool.release() }
+    }
+    LaunchedEffect(settings.whiteNoiseVolume) {
+        pool.setVolume(settings.whiteNoiseVolume)
+    }
+
+    val pagerState = rememberPagerState { feed.size }
+    val feedState by rememberUpdatedState(feed)
+
+    var restoreId by remember { mutableStateOf<Long?>(null) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        restoreId = feedState.getOrNull(pagerState.settledPage)?.id
+        viewModel.refresh()
+    }
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { pool.pauseAll() }
+    LifecycleEventEffect(Lifecycle.Event.ON_START) { pool.setPlaying(pagerState.settledPage, true) }
+
+    LaunchedEffect(feed) {
+        val target = restoreId ?: return@LaunchedEffect
+        val index = feed.indexOfFirst { it.id == target }
+        pagerState.scrollToPage(if (index >= 0) index else 0)
+        restoreId = null
+    }
+    LaunchedEffect(feed.size) {
+        if (feed.isNotEmpty() && pagerState.currentPage > feed.lastIndex) {
+            pagerState.scrollToPage(feed.lastIndex)
+        }
+    }
+
+    var lastSettledPage by remember { mutableIntStateOf(-1) }
+    LaunchedEffect(pagerState) {
+        snapshotFlow { pagerState.settledPage }.collect { page ->
+            val items = feedState
+            if (lastSettledPage in items.indices && lastSettledPage != page) {
+                viewModel.markWatched(items[lastSettledPage].id)
+            }
+            lastSettledPage = page
+        }
+    }
+
+    val videoPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        if (uri != null) viewModel.importLocalVideos(uri)
+    }
+    LaunchedEffect(Unit) {
+        viewModel.messages.collect { message ->
+            Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    val capsuleSpeed = if (ttsState.bookId != 0L) ttsState.speed else settings.ttsSpeed
+    val onTogglePlay: () -> Unit = {
+        val activeController = controller
+        val progress = lastRead.progress
+        when {
+            activeController == null ->
+                Toast.makeText(context, "朗读服务连接中…", Toast.LENGTH_SHORT).show()
+            ttsState.bookId == 0L && progress != null ->
+                activeController.openBook(progress.bookId, progress.chapterIndex, progress.sentenceIndex)
+            ttsState.bookId == 0L ->
+                navController.navigate(SatisfyReadDestinations.SHELF)
+            ttsState.isPlaying -> activeController.pause()
+            else -> activeController.play()
+        }
+    }
+
+    Box(modifier = Modifier.fillMaxSize().background(Color.Black)) {
+        if (feed.isEmpty()) {
+            EmptyFeedContent(
+                modifier = Modifier.align(Alignment.Center),
+                onOpenShelf = { navController.navigate(SatisfyReadDestinations.SHELF) },
+                onImportVideos = { videoPicker.launch(null) },
+            )
+        } else {
+            VerticalPager(
+                state = pagerState,
+                modifier = Modifier.fillMaxSize(),
+                beyondViewportPageCount = 0,
+            ) { page ->
+                val item = feed.getOrNull(page)
+                if (item != null) {
+                    VideoPage(
+                        item = item,
+                        page = page,
+                        isActive = page == pagerState.settledPage,
+                        pool = pool,
+                    )
+                }
+            }
+        }
+
+        Column(modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth()) {
+            SubtitleOverlay(text = ttsState.sentenceText)
+            BottomCapsule(
+                title = ttsState.bookTitle.takeIf { ttsState.bookId != 0L }
+                    ?: lastRead.book?.title
+                    ?: "未选择书籍",
+                chapterTitle = ttsState.chapterTitle.takeIf { ttsState.bookId != 0L && it.isNotEmpty() }
+                    ?: lastRead.chapterTitle,
+                isPlaying = ttsState.isPlaying,
+                speed = capsuleSpeed,
+                onTogglePlay = onTogglePlay,
+                onSkipPrevious = { controller?.skipSentences(-1) },
+                onSkipNext = { controller?.skipSentences(1) },
+                onCycleSpeed = {
+                    val next = SPEED_STEPS.firstOrNull { it > capsuleSpeed + 0.001f } ?: SPEED_STEPS.first()
+                    if (controller != null) {
+                        controller.setPlaybackParameters(PlaybackParameters(next))
+                    } else {
+                        viewModel.persistSpeedSetting(next)
+                    }
+                },
+                onOpenShelf = { navController.navigate(SatisfyReadDestinations.SHELF) },
+                onOpenToc = {
+                    val bookId = ttsState.bookId.takeIf { it != 0L } ?: lastRead.book?.id
+                    if (bookId != null) {
+                        navController.navigate(SatisfyReadDestinations.toc(bookId))
+                    } else {
+                        navController.navigate(SatisfyReadDestinations.SHELF)
+                    }
+                },
+                onOpenSettings = { navController.navigate(SatisfyReadDestinations.SETTINGS) },
+            )
+        }
+    }
+}
+
+@Composable
+private fun VideoPage(item: VideoItem, page: Int, isActive: Boolean, pool: VideoPlayerPool) {
+    val holder = remember { PlayerViewHolder() }
+    AndroidView(
+        modifier = Modifier.fillMaxSize(),
+        factory = { context ->
+            (LayoutInflater.from(context).inflate(R.layout.feed_player_view, null) as PlayerView)
+                .also { holder.view = it }
+        },
+        update = { view ->
+            holder.view = view
+            pool.attach(page = page, view = view, item = item, play = isActive)
+        },
+    )
+    DisposableEffect(page, item.id) {
+        onDispose {
+            pool.detach(page, holder.view)
+            holder.view = null
+        }
+    }
+}
+
+private class PlayerViewHolder {
+    var view: PlayerView? = null
+}
+
+@Composable
+private fun EmptyFeedContent(
+    modifier: Modifier,
+    onOpenShelf: () -> Unit,
+    onImportVideos: () -> Unit,
+) {
+    Column(
+        modifier = modifier.padding(horizontal = 32.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Text(
+            text = "视频池为空",
+            style = MaterialTheme.typography.headlineSmall,
+            color = Color.White,
+        )
+        Text(
+            text = "导入 TXT 小说后，在目录里选一章就能边看边听；也可以先导入本地视频文件夹。",
+            style = MaterialTheme.typography.bodyMedium,
+            color = Color.White.copy(alpha = 0.7f),
+            textAlign = TextAlign.Center,
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        Button(onClick = onOpenShelf) {
+            Text("去书架导入 TXT")
+        }
+        OutlinedButton(
+            onClick = onImportVideos,
+            colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
+            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.4f)),
+        ) {
+            Text("导入本地视频文件夹")
+        }
+    }
+}

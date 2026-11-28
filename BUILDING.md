@@ -19,7 +19,10 @@ cd "/d/000GH more/地毯"
 export JAVA_HOME="$HOME/.satisfyread-toolchain/jdk/jdk-17.0.21.1+2"
 export PATH="$JAVA_HOME/bin:$PATH"
 ./gradlew :app:assembleDebug
+./gradlew :app:testDebugUnitTest
 ```
+
+`gradle.properties` 的 `org.gradle.jvmargs` 不要加 `-Dfile.encoding=UTF-8`：中文项目路径 + Windows GBK 环境下会导致单测 worker 读 classpath 失败（ClassNotFoundException），详细原因已写在 `gradle.properties` 注里。
 
 产物：`app/build/outputs/apk/debug/app-debug.apk`。
 

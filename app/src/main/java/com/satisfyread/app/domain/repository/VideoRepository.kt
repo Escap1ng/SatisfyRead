@@ -11,6 +11,10 @@ interface VideoRepository {
 
     /** 入队一条待抓取视频；sourceUrl 已存在时返回 null（不变更已有记录）。 */
     suspend fun enqueue(sourceUrl: String, title: String?, keyword: String?): Long?
+
+    /** 本地导入视频：同一路径重复导入时重新激活（清除已看标记），返回记录 id。 */
+    suspend fun addLocalVideo(localPath: String, title: String?, fileSizeBytes: Long): Long
+
     suspend fun markDownloading(id: Long)
     suspend fun markReady(id: Long, localPath: String, fileSizeBytes: Long, durationSeconds: Int?)
     suspend fun markFailed(id: Long, reason: String?)

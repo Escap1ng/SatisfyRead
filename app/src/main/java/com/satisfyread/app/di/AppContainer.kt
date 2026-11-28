@@ -2,11 +2,15 @@ package com.satisfyread.app.di
 
 import android.content.Context
 import androidx.room.Room
+import com.satisfyread.app.data.importer.LocalVideoImporter
+import com.satisfyread.app.data.importer.TxtImporter
 import com.satisfyread.app.data.local.SatisfyReadDatabase
 import com.satisfyread.app.data.preferences.SettingsRepositoryImpl
 import com.satisfyread.app.data.preferences.settingsDataStore
 import com.satisfyread.app.data.repository.BookRepositoryImpl
 import com.satisfyread.app.data.repository.VideoRepositoryImpl
+import com.satisfyread.app.data.text.BookTextStore
+import com.satisfyread.app.data.tts.TtsEngineCatalog
 import com.satisfyread.app.domain.repository.BookRepository
 import com.satisfyread.app.domain.repository.SettingsRepository
 import com.satisfyread.app.domain.repository.VideoRepository
@@ -31,4 +35,12 @@ class AppContainer(context: Context) {
     val videoRepository: VideoRepository by lazy {
         VideoRepositoryImpl(database.videoDao())
     }
+
+    val bookTextStore: BookTextStore by lazy { BookTextStore() }
+
+    val txtImporter: TxtImporter by lazy { TxtImporter(appContext, bookRepository) }
+
+    val localVideoImporter: LocalVideoImporter by lazy { LocalVideoImporter(appContext, videoRepository) }
+
+    val ttsEngineCatalog: TtsEngineCatalog by lazy { TtsEngineCatalog(appContext) }
 }

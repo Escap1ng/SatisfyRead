@@ -48,7 +48,14 @@ interface VideoDao {
     @Query("UPDATE videos SET watchedAt = :watchedAt WHERE id = :id")
     suspend fun markWatched(id: Long, watchedAt: Long)
 
-    @Query("SELECT * FROM videos WHERE watchedAt IS NOT NULL AND localPath IS NOT NULL")
+    @Query("SELECT * FROM videos WHERE localPath = :localPath LIMIT 1")
+    suspend fun getByLocalPath(localPath: String): VideoEntity?
+
+    @Query("UPDATE videos SET watchedAt = NULL, state = 'READY', failureReason = NULL WHERE id = :id")
+    suspend fun reactivate(id: Long)
+
+    // 只清理网络抓取项；本地导入指向用户自己的文件，永不删除
+    @Query("SELECT * FROM videos WHERE watchedAt IS NOT NULL AND localPath IS NOT NULL AND sourceUrl IS NOT NULL")
     suspend fun getPendingFilePurge(): List<VideoEntity>
 
     @Query("UPDATE videos SET localPath = NULL, fileSizeBytes = 0 WHERE id = :id")
