@@ -53,6 +53,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.satisfyread.app.di.AppContainer
 import com.satisfyread.app.domain.model.ReaderSettings
+import com.satisfyread.app.playback.tts.SleepTimer
 import com.satisfyread.app.ui.tts.LocalTtsController
 import com.satisfyread.app.work.VideoPoolScheduler
 import java.util.Locale
@@ -163,6 +164,36 @@ fun SettingsScreen(container: AppContainer, navController: NavController) {
                     )
                 }
             }
+
+            Spacer(modifier = Modifier.height(24.dp))
+            SectionTitle("睡眠定时")
+            val timer by SleepTimer.state.collectAsStateWithLifecycle()
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                FilterChip(
+                    selected = !timer.isActive,
+                    onClick = { SleepTimer.cancel() },
+                    label = { Text("关闭") },
+                )
+                SLEEP_TIMER_OPTIONS.forEach { minutes ->
+                    FilterChip(
+                        selected = timer.isActive && timer.totalMinutes == minutes,
+                        onClick = { SleepTimer.start(minutes) },
+                        label = { Text("${minutes} 分钟") },
+                    )
+                }
+            }
+            Text(
+                text = if (timer.isActive) {
+                    "剩余 ${formatRemaining(timer.remainingSeconds)}，到时自动暂停朗读"
+                } else {
+                    "到时自动暂停朗读，适合睡前听书"
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
 
             Spacer(modifier = Modifier.height(24.dp))
             SectionTitle("离线视频池")
@@ -322,3 +353,8 @@ private fun formatSpeedLabel(speed: Float): String {
     val text = String.format(Locale.US, "%.2f", speed).trimEnd('0')
     return (if (text.endsWith('.')) "${text}0" else text) + "x"
 }
+
+private val SLEEP_TIMER_OPTIONS = listOf(15, 30, 45, 60)
+
+private fun formatRemaining(seconds: Int): String =
+    String.format(Locale.US, "%d:%02d", seconds / 60, seconds % 60)

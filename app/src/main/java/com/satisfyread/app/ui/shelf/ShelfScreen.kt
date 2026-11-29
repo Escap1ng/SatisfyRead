@@ -49,6 +49,28 @@ import androidx.navigation.NavController
 import com.satisfyread.app.di.AppContainer
 import com.satisfyread.app.domain.model.Book
 import com.satisfyread.app.ui.navigation.SatisfyReadDestinations
+import java.util.Locale
+
+private fun formatCharCount(count: Int): String =
+    if (count >= 10_000) String.format(Locale.US, "%.1f 万字", count / 10_000.0) else "$count 字"
+
+private fun bookFormatLabel(fileName: String): String? =
+    when (fileName.substringAfterLast('.', "").lowercase(Locale.US)) {
+        "txt" -> "TXT"
+        "epub" -> "EPUB"
+        "docx" -> "DOCX"
+        else -> null
+    }
+
+private fun relativeReadLabel(timestamp: Long): String {
+    val days = ((System.currentTimeMillis() - timestamp) / 86_400_000L).toInt()
+    return when {
+        days <= 0 -> "今天读过"
+        days == 1 -> "昨天读过"
+        days < 30 -> "$days 天前读过"
+        else -> "${days / 30} 个月前读过"
+    }
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -177,10 +199,11 @@ fun ShelfScreen(container: AppContainer, navController: NavController) {
                                     )
                                     Spacer(modifier = Modifier.height(4.dp))
                                     Text(
-                                        text = buildString {
-                                            append("${book.charCount} 字 · ${book.encoding}")
-                                            if (book.lastReadAt != null) append(" · 最近在读")
-                                        },
+                                        text = buildList {
+                                            add(formatCharCount(book.charCount))
+                                            bookFormatLabel(book.sourceFileName)?.let { add(it) }
+                                            book.lastReadAt?.let { add(relativeReadLabel(it)) }
+                                        }.joinToString(" · "),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )

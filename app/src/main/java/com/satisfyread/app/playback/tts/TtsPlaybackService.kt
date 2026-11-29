@@ -25,6 +25,7 @@ class TtsPlaybackService : MediaSessionService() {
     private var engine: TtsReaderEngine? = null
     private var player: TtsSessionPlayer? = null
     private var mediaSession: MediaSession? = null
+    private val sleepTimerHook: () -> Unit = { engine?.pause() }
 
     override fun onCreate() {
         super.onCreate()
@@ -37,6 +38,7 @@ class TtsPlaybackService : MediaSessionService() {
             textStore = container.bookTextStore,
         )
         engine = readerEngine
+        SleepTimer.onExpire = sleepTimerHook
 
         setMediaNotificationProvider(
             DefaultMediaNotificationProvider.Builder(this)
@@ -63,6 +65,9 @@ class TtsPlaybackService : MediaSessionService() {
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = mediaSession
 
     override fun onDestroy() {
+        if (SleepTimer.onExpire === sleepTimerHook) {
+            SleepTimer.onExpire = null
+        }
         mediaSession?.release()
         mediaSession = null
         player?.release()
