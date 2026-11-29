@@ -1,5 +1,6 @@
 package com.satisfyread.app.ui.feed
 
+import android.os.SystemClock
 import android.view.LayoutInflater
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -33,6 +34,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -66,6 +68,9 @@ import com.satisfyread.app.ui.tts.skipSentences
 import com.satisfyread.app.work.VideoPoolScheduler
 
 private val SPEED_STEPS = listOf(0.75f, 1.0f, 1.25f, 1.5f, 2.0f, 2.5f)
+
+// 快速连划不应把没看的视频标成已看（随后会被清理），停留达到阈值才计数
+private const val WATCHED_DWELL_MS = 3_000L
 
 @Composable
 fun FeedScreen(container: AppContainer, navController: NavController) {
@@ -120,14 +125,27 @@ fun FeedScreen(container: AppContainer, navController: NavController) {
         }
     }
 
+    var autoResumed by remember { mutableStateOf(false) }
+    LaunchedEffect(controller, lastRead.progress) {
+        if (autoResumed || controller == null || ttsState.bookId != 0L) return@LaunchedEffect
+        val progress = lastRead.progress ?: return@LaunchedEffect
+        autoResumed = true
+        controller.openBook(progress.bookId, progress.chapterIndex, progress.sentenceIndex)
+    }
+
     var lastSettledPage by remember { mutableIntStateOf(-1) }
+    var settledAt by remember { mutableLongStateOf(0L) }
     LaunchedEffect(pagerState) {
         snapshotFlow { pagerState.settledPage }.collect { page ->
+            val now = SystemClock.elapsedRealtime()
             val items = feedState
-            if (lastSettledPage in items.indices && lastSettledPage != page) {
+            if (lastSettledPage in items.indices && lastSettledPage != page &&
+                now - settledAt >= WATCHED_DWELL_MS
+            ) {
                 viewModel.markWatched(items[lastSettledPage].id)
             }
             lastSettledPage = page
+            settledAt = now
         }
     }
 
