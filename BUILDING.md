@@ -26,11 +26,46 @@ export PATH="$JAVA_HOME/bin:$PATH"
 
 产物：`app/build/outputs/apk/debug/app-debug.apk`。
 
+自 v0.1.0 起 `defaultConfig` 只保留 `arm64-v8a`（16KB 对齐与体积考虑），debug 与 release 均为 arm64 单 ABI，体积约 60MB；32 位与 x86 设备不再支持。
+
 首次用 Wrapper 构建时，Wrapper 会自行下载 Gradle 8.11.1 到 `~/.gradle`。国内网络慢时有两种替代：
 
 1. 直接用已装好的 Gradle：`"$HOME/.satisfyread-toolchain/gradle/gradle-8.11.1/bin/gradle" :app:assembleDebug`
 2. 把 `gradle/wrapper/gradle-wrapper.properties` 里的 `distributionUrl` 换成腾讯镜像：
    `https://mirrors.cloud.tencent.com/gradle/gradle-8.11.1-bin.zip`
+
+## Release 签名与发布
+
+签名材料全部在仓库外，**keystore 丢失后无法再发布覆盖更新，务必备份**：
+
+| 文件 | 位置 | 说明 |
+| --- | --- | --- |
+| keystore | `C:\Users\ycq\.satisfyread-toolchain\satisfyread-release.keystore` | RSA 2048，alias `satisfyread`，有效期 10000 天 |
+| 凭据 | 仓库根 `keystore.properties`（已 gitignore） | 四行：`storeFile` / `storePassword` / `keyAlias` / `keyPassword` |
+
+`app/build.gradle.kts` 检测到 `keystore.properties` 才启用 release 签名；文件缺失时 release 仍可构建但未签名。换机器时按上表重建这两个文件即可。
+
+```bash
+export JAVA_HOME="$HOME/.satisfyread-toolchain/jdk/jdk-17.0.21.1+2"
+GRADLE="$HOME/.satisfyread-toolchain/gradle/gradle-8.11.1/bin/gradle"
+"$GRADLE" :app:assembleRelease
+
+# 验签 + 确认仅 arm64
+"$HOME/.satisfyread-toolchain/sdk/build-tools/35.0.0/apksigner.bat" verify --print-certs \
+  app/build/outputs/apk/release/app-release.apk
+```
+
+产物：`app/build/outputs/apk/release/app-release.apk`。
+
+发布到 GitHub Release（标题与说明用中文）：
+
+```bash
+git tag v0.1.0 && git push origin v0.1.0
+gh release create v0.1.0 app/build/outputs/apk/release/app-release.apk \
+  --title "v0.1.0" --notes "…"
+```
+
+注意：release 签名与 debug 不同，手机上从 debug 换装 release 必须先卸载旧版（应用数据会清空）。
 
 ## 从零重建工具链
 
@@ -85,4 +120,4 @@ yes | cmd //c "$(cygpath -w "$TC/sdk/cmdline-tools/latest/bin/sdkmanager.bat")" 
 | --- | --- |
 | AndroidX（Compose、Media3、Room、WorkManager、DataStore 等） | Apache-2.0 |
 | Kotlin / kotlinx.coroutines | Apache-2.0 |
-| youtubedl-android 0.17.4（含捆绑的 Python、yt-dlp、FFmpeg） | GPL-3.0（捆绑组件以各自上游许可为准） |
+| youtubedl-android 0.18.1（含捆绑的 Python、QuickJS、yt-dlp、FFmpeg） | GPL-3.0（捆绑组件以各自上游许可为准） |

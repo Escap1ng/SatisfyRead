@@ -13,6 +13,7 @@ captures/
 
 # Local machine config
 local.properties
+keystore.properties
 
 # OS
 .DS_Store
