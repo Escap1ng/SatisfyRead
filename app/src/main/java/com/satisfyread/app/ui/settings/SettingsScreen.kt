@@ -4,6 +4,7 @@ import android.widget.Toast
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -11,7 +12,10 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -19,8 +23,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -30,6 +36,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -45,7 +52,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -70,6 +79,7 @@ fun SettingsScreen(container: AppContainer, navController: NavController) {
     val controller = LocalTtsController.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val haptic = LocalHapticFeedback.current
     val availableVideos by container.videoRepository.observeAvailableCount()
         .collectAsStateWithLifecycle(initialValue = 0)
 
@@ -94,235 +104,278 @@ fun SettingsScreen(container: AppContainer, navController: NavController) {
                 .fillMaxSize()
                 .padding(paddingValues)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp),
+                .padding(horizontal = 16.dp),
         ) {
-            Spacer(modifier = Modifier.height(8.dp))
-            SectionTitle("朗读")
-            var speed by remember { mutableFloatStateOf(settings.ttsSpeed) }
-            LaunchedEffect(settings.ttsSpeed) { speed = settings.ttsSpeed }
-            Text(text = "语速 ${formatSpeedLabel(speed)}", style = MaterialTheme.typography.titleSmall)
-            Slider(
-                value = speed,
-                onValueChange = { speed = it },
-                valueRange = ReaderSettings.MIN_TTS_SPEED..ReaderSettings.MAX_TTS_SPEED,
-                onValueChangeFinished = { viewModel.setSpeed(speed, controller) },
-            )
-            Text(
-                text = "调节后立即从当前句重新朗读",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            Spacer(modifier = Modifier.height(12.dp))
 
-            Spacer(modifier = Modifier.height(24.dp))
-            SectionTitle("视频白噪音")
-            var volume by remember { mutableFloatStateOf(settings.whiteNoiseVolume) }
-            LaunchedEffect(settings.whiteNoiseVolume) { volume = settings.whiteNoiseVolume }
-            Text(
-                text = "音量 ${(volume * 100).roundToInt()}%（0 为静音）",
-                style = MaterialTheme.typography.titleSmall,
-            )
-            Slider(
-                value = volume,
-                onValueChange = { volume = it },
-                valueRange = ReaderSettings.MIN_WHITE_NOISE_VOLUME..ReaderSettings.MAX_WHITE_NOISE_VOLUME,
-                onValueChangeFinished = { viewModel.setVolume(volume) },
-            )
-            Text(
-                text = "视频永不抢占音频焦点，朗读不会被视频打断",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-
-            Spacer(modifier = Modifier.height(24.dp))
-            SectionTitle("TTS 引擎")
-            if (scanning) {
+            SettingsSection("朗读") {
+                var speed by remember { mutableFloatStateOf(settings.ttsSpeed) }
+                LaunchedEffect(settings.ttsSpeed) { speed = settings.ttsSpeed }
+                Text(text = "语速 ${formatSpeedLabel(speed)}", style = MaterialTheme.typography.titleSmall)
+                Slider(
+                    value = speed,
+                    onValueChange = { speed = it },
+                    valueRange = ReaderSettings.MIN_TTS_SPEED..ReaderSettings.MAX_TTS_SPEED,
+                    onValueChangeFinished = { viewModel.setSpeed(speed, controller) },
+                )
                 Text(
-                    text = "正在扫描已安装引擎…",
+                    text = "调节后立即从当前句重新朗读",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-            } else {
-                EngineRow(
-                    label = "系统默认",
-                    sub = "跟随系统 TTS 设置",
-                    selected = settings.ttsEnginePackage == null,
-                    onClick = { viewModel.selectEngine(null, controller) },
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+            SettingsSection("视频白噪音") {
+                var volume by remember { mutableFloatStateOf(settings.whiteNoiseVolume) }
+                LaunchedEffect(settings.whiteNoiseVolume) { volume = settings.whiteNoiseVolume }
+                Text(
+                    text = "音量 ${(volume * 100).roundToInt()}%（0 为静音）",
+                    style = MaterialTheme.typography.titleSmall,
                 )
-                engines.forEach { engine ->
-                    EngineRow(
-                        label = engine.label,
-                        sub = engine.packageName,
-                        selected = settings.ttsEnginePackage == engine.packageName,
-                        onClick = { viewModel.selectEngine(engine.packageName, controller) },
-                    )
-                }
-                if (engines.isEmpty()) {
+                Slider(
+                    value = volume,
+                    onValueChange = { volume = it },
+                    valueRange = ReaderSettings.MIN_WHITE_NOISE_VOLUME..ReaderSettings.MAX_WHITE_NOISE_VOLUME,
+                    onValueChangeFinished = { viewModel.setVolume(volume) },
+                )
+                Text(
+                    text = "视频永不抢占音频焦点，朗读不会被视频打断",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+            SettingsSection("TTS 引擎") {
+                if (scanning) {
                     Text(
-                        text = "未扫描到可切换引擎（可安装 MultiTTS、TTS Server 等）",
+                        text = "正在扫描已安装引擎…",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(24.dp))
-            SectionTitle("睡眠定时")
-            val timer by SleepTimer.state.collectAsStateWithLifecycle()
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                FilterChip(
-                    selected = !timer.isActive,
-                    onClick = { SleepTimer.cancel() },
-                    label = { Text("关闭") },
-                )
-                SLEEP_TIMER_OPTIONS.forEach { minutes ->
-                    FilterChip(
-                        selected = timer.isActive && timer.totalMinutes == minutes,
-                        onClick = { SleepTimer.start(minutes) },
-                        label = { Text("${minutes} 分钟") },
-                    )
-                }
-            }
-            Text(
-                text = if (timer.isActive) {
-                    "剩余 ${formatRemaining(timer.remainingSeconds)}，到时自动暂停朗读"
                 } else {
-                    "到时自动暂停朗读，适合睡前听书"
-                },
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-
-            Spacer(modifier = Modifier.height(24.dp))
-            SectionTitle("离线视频池")
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = "待看 $availableVideos / ${settings.poolTarget}",
-                    style = MaterialTheme.typography.titleSmall,
-                    modifier = Modifier.weight(1f),
-                )
-                TextButton(
-                    onClick = {
-                        scope.launch { VideoPoolScheduler.requestRefill(context.applicationContext) }
-                        Toast.makeText(context, "已加入后台抓取队列（满足网络条件时执行）", Toast.LENGTH_SHORT).show()
-                    },
-                ) {
-                    Text("立即补充")
-                }
-            }
-            Text(
-                text = "后台按关键词抓取竖屏短视频（720p/1080p MP4），仅在满足网络条件时运行；失败可改用书架里的本地视频导入。",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(text = "关键词", style = MaterialTheme.typography.titleSmall)
-            var keywordDraft by remember { mutableStateOf("") }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                OutlinedTextField(
-                    value = keywordDraft,
-                    onValueChange = { keywordDraft = it },
-                    singleLine = true,
-                    label = { Text("新关键词") },
-                    modifier = Modifier.weight(1f),
-                )
-                Button(
-                    onClick = {
-                        viewModel.addKeyword(keywordDraft)
-                        keywordDraft = ""
-                    },
-                    enabled = keywordDraft.isNotBlank(),
-                ) {
-                    Text("添加")
-                }
-            }
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                settings.fetchKeywords.forEach { keyword ->
-                    InputChip(
-                        selected = false,
-                        onClick = {},
-                        label = { Text(keyword) },
-                        trailingIcon = {
-                            Icon(
-                                imageVector = Icons.Filled.Close,
-                                contentDescription = "删除关键词",
-                                modifier = Modifier
-                                    .clip(CircleShape)
-                                    .clickable { viewModel.removeKeyword(keyword) },
-                            )
+                    EngineRow(
+                        label = "系统默认",
+                        sub = "跟随系统 TTS 设置",
+                        selected = settings.ttsEnginePackage == null,
+                        onClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            viewModel.selectEngine(null, controller)
                         },
                     )
+                    engines.forEach { engine ->
+                        EngineRow(
+                            label = engine.label,
+                            sub = engine.packageName,
+                            selected = settings.ttsEnginePackage == engine.packageName,
+                            onClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                viewModel.selectEngine(engine.packageName, controller)
+                            },
+                        )
+                    }
+                    if (engines.isEmpty()) {
+                        Text(
+                            text = "未扫描到可切换引擎（可安装 MultiTTS、TTS Server 等）",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
             }
 
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(text = "仅 Wi-Fi 抓取", style = MaterialTheme.typography.bodyLarge)
-                    Text(
-                        text = "关闭后允许在蜂窝网络下补充视频池",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+            Spacer(modifier = Modifier.height(12.dp))
+            SettingsSection("睡眠定时") {
+                val timer by SleepTimer.state.collectAsStateWithLifecycle()
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    FilterChip(
+                        selected = !timer.isActive,
+                        onClick = { SleepTimer.cancel() },
+                        label = { Text("关闭") },
                     )
+                    SLEEP_TIMER_OPTIONS.forEach { minutes ->
+                        FilterChip(
+                            selected = timer.isActive && timer.totalMinutes == minutes,
+                            onClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                SleepTimer.start(minutes)
+                            },
+                            label = { Text("${minutes} 分钟") },
+                        )
+                    }
                 }
-                Switch(
-                    checked = settings.wifiOnlyFetch,
-                    onCheckedChange = { viewModel.setWifiOnly(it) },
+                Text(
+                    text = if (timer.isActive) {
+                        "剩余 ${formatRemaining(timer.remainingSeconds)}，到时自动暂停朗读"
+                    } else {
+                        "到时自动暂停朗读，适合睡前听书"
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 4.dp),
                 )
             }
 
-            var poolTarget by remember { mutableFloatStateOf(settings.poolTarget.toFloat()) }
-            LaunchedEffect(settings.poolTarget) { poolTarget = settings.poolTarget.toFloat() }
-            Text(
-                text = "池容量 ${poolTarget.roundToInt()} 个未看视频",
-                style = MaterialTheme.typography.titleSmall,
-                modifier = Modifier.padding(top = 8.dp),
-            )
-            Slider(
-                value = poolTarget,
-                onValueChange = { poolTarget = it },
-                valueRange = ReaderSettings.MIN_POOL_TARGET.toFloat()..ReaderSettings.MAX_POOL_TARGET.toFloat(),
-                steps = ReaderSettings.MAX_POOL_TARGET - ReaderSettings.MIN_POOL_TARGET - 1,
-                onValueChangeFinished = { viewModel.setPoolTarget(poolTarget.roundToInt()) },
-            )
+            Spacer(modifier = Modifier.height(12.dp))
+            SettingsSection("离线视频池") {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = "待看 $availableVideos / ${settings.poolTarget}",
+                        style = MaterialTheme.typography.titleSmall,
+                        modifier = Modifier.weight(1f),
+                    )
+                    FilledTonalButton(
+                        onClick = {
+                            scope.launch { VideoPoolScheduler.requestRefill(context.applicationContext) }
+                            Toast.makeText(context, "已加入后台抓取队列（满足网络条件时执行）", Toast.LENGTH_SHORT).show()
+                        },
+                    ) {
+                        Icon(Icons.Filled.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("立即补充")
+                    }
+                }
+                Text(
+                    text = "后台按关键词抓取竖屏短视频（720p/1080p MP4），仅在满足网络条件时运行；失败可改用书架里的本地视频导入。",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 4.dp),
+                )
 
-            Text(text = "清晰度上限", style = MaterialTheme.typography.titleSmall)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                ReaderSettings.VIDEO_HEIGHT_CAPS.forEach { cap ->
-                    FilterChip(
-                        selected = settings.videoHeightCap == cap,
-                        onClick = { viewModel.setVideoHeightCap(cap) },
-                        label = { Text("${cap}p") },
+                Spacer(modifier = Modifier.height(12.dp))
+                Text(text = "关键词", style = MaterialTheme.typography.titleSmall)
+                var keywordDraft by remember { mutableStateOf("") }
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    OutlinedTextField(
+                        value = keywordDraft,
+                        onValueChange = { keywordDraft = it },
+                        singleLine = true,
+                        label = { Text("新关键词") },
+                        modifier = Modifier.weight(1f),
+                    )
+                    Button(
+                        onClick = {
+                            viewModel.addKeyword(keywordDraft)
+                            keywordDraft = ""
+                        },
+                        enabled = keywordDraft.isNotBlank(),
+                    ) {
+                        Text("添加")
+                    }
+                }
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    modifier = Modifier.padding(top = 8.dp),
+                ) {
+                    settings.fetchKeywords.forEach { keyword ->
+                        InputChip(
+                            selected = false,
+                            onClick = {},
+                            label = { Text(keyword) },
+                            trailingIcon = {
+                                Icon(
+                                    imageVector = Icons.Filled.Close,
+                                    contentDescription = "删除关键词",
+                                    modifier = Modifier
+                                        .clip(CircleShape)
+                                        .clickable {
+                                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                            viewModel.removeKeyword(keyword)
+                                        },
+                                )
+                            },
+                        )
+                    }
+                }
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 8.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .clickable {
+                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            viewModel.setWifiOnly(!settings.wifiOnlyFetch)
+                        }
+                        .padding(vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(text = "仅 Wi-Fi 抓取", style = MaterialTheme.typography.bodyLarge)
+                        Text(
+                            text = "关闭后允许在蜂窝网络下补充视频池",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Switch(
+                        checked = settings.wifiOnlyFetch,
+                        onCheckedChange = null,
                     )
                 }
+
+                var poolTarget by remember { mutableFloatStateOf(settings.poolTarget.toFloat()) }
+                LaunchedEffect(settings.poolTarget) { poolTarget = settings.poolTarget.toFloat() }
+                Text(
+                    text = "池容量 ${poolTarget.roundToInt()} 个未看视频",
+                    style = MaterialTheme.typography.titleSmall,
+                    modifier = Modifier.padding(top = 8.dp),
+                )
+                Slider(
+                    value = poolTarget,
+                    onValueChange = { poolTarget = it },
+                    valueRange = ReaderSettings.MIN_POOL_TARGET.toFloat()..ReaderSettings.MAX_POOL_TARGET.toFloat(),
+                    steps = ReaderSettings.MAX_POOL_TARGET - ReaderSettings.MIN_POOL_TARGET - 1,
+                    onValueChangeFinished = { viewModel.setPoolTarget(poolTarget.roundToInt()) },
+                )
+
+                Text(text = "清晰度上限", style = MaterialTheme.typography.titleSmall)
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.padding(top = 4.dp),
+                ) {
+                    ReaderSettings.VIDEO_HEIGHT_CAPS.forEach { cap ->
+                        FilterChip(
+                            selected = settings.videoHeightCap == cap,
+                            onClick = { viewModel.setVideoHeightCap(cap) },
+                            label = { Text("${cap}p") },
+                        )
+                    }
+                }
             }
-            Spacer(modifier = Modifier.height(32.dp))
+
+            Spacer(modifier = Modifier.height(24.dp))
         }
     }
 }
 
 @Composable
-private fun SectionTitle(text: String) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.titleMedium,
-        fontWeight = FontWeight.SemiBold,
-        modifier = Modifier.padding(bottom = 4.dp),
-    )
+private fun SettingsSection(title: String, content: @Composable ColumnScope.() -> Unit) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+    ) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.primary,
+            )
+            Spacer(modifier = Modifier.height(10.dp))
+            content()
+        }
+    }
 }
 
 @Composable
@@ -330,6 +383,7 @@ private fun EngineRow(label: String, sub: String?, selected: Boolean, onClick: (
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .heightIn(min = 48.dp)
             .clip(RoundedCornerShape(12.dp))
             .clickable(onClick = onClick)
             .padding(vertical = 4.dp),

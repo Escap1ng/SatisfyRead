@@ -3,7 +3,6 @@ package com.satisfyread.app.ui.shelf
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,6 +15,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
@@ -41,6 +41,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -170,6 +171,8 @@ fun ShelfScreen(container: AppContainer, navController: NavController) {
                         text = "还没有书籍，先导入一本吧（支持 TXT / EPUB / DOCX）",
                         style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(horizontal = 32.dp),
                     )
                 }
             } else {
@@ -179,16 +182,19 @@ fun ShelfScreen(container: AppContainer, navController: NavController) {
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     items(books, key = { it.id }) { book ->
-                        Card(modifier = Modifier.fillMaxWidth()) {
+                        Card(
+                            onClick = {
+                                navController.navigate(SatisfyReadDestinations.toc(book.id)) {
+                                    launchSingleTop = true
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(20.dp),
+                        ) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Column(
                                     modifier = Modifier
                                         .weight(1f)
-                                        .clickable {
-                                            navController.navigate(SatisfyReadDestinations.toc(book.id)) {
-                                                launchSingleTop = true
-                                            }
-                                        }
                                         .padding(16.dp),
                                 ) {
                                     Text(

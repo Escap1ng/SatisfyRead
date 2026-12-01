@@ -1,5 +1,10 @@
 package com.satisfyread.app.ui.navigation
 
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.runtime.Composable
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -24,7 +29,18 @@ object SatisfyReadDestinations {
 @Composable
 fun SatisfyReadNavHost(container: AppContainer) {
     val navController = rememberNavController()
-    NavHost(navController = navController, startDestination = SatisfyReadDestinations.FEED) {
+    NavHost(
+        navController = navController,
+        startDestination = SatisfyReadDestinations.FEED,
+        enterTransition = {
+            fadeIn(tween(220)) + slideInHorizontally(tween(220)) { it / 6 }
+        },
+        exitTransition = { fadeOut(tween(160)) },
+        popEnterTransition = { fadeIn(tween(220)) },
+        popExitTransition = {
+            fadeOut(tween(160)) + slideOutHorizontally(tween(220)) { it / 6 }
+        },
+    ) {
         composable(SatisfyReadDestinations.FEED) {
             FeedScreen(container = container, navController = navController)
         }
