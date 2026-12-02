@@ -1,4 +1,4 @@
-package com.satisfyread.app.ui.feed
+package com.satisfyread.app.ui.player
 
 import android.os.SystemClock
 import android.view.LayoutInflater
@@ -7,6 +7,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,15 +16,26 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.pager.VerticalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -59,8 +71,14 @@ import com.satisfyread.app.R
 import com.satisfyread.app.di.AppContainer
 import com.satisfyread.app.domain.model.ReaderSettings
 import com.satisfyread.app.domain.model.VideoItem
+import com.satisfyread.app.domain.model.VideoState
 import com.satisfyread.app.playback.tts.TtsPlaybackBus
 import com.satisfyread.app.playback.video.VideoPlayerPool
+import com.satisfyread.app.ui.feed.EmptyFeedContent
+import com.satisfyread.app.ui.feed.FeedViewModel
+import com.satisfyread.app.ui.feed.PlayerStrip
+import com.satisfyread.app.ui.feed.SubtitleOverlay
+import com.satisfyread.app.ui.feed.TtsStatusStrip
 import com.satisfyread.app.ui.navigation.SatisfyReadDestinations
 import com.satisfyread.app.ui.navigation.navigateToTab
 import com.satisfyread.app.ui.theme.ButtonHeight
@@ -74,17 +92,36 @@ private val SPEED_STEPS = listOf(0.75f, 1.0f, 1.25f, 1.5f, 2.0f, 2.5f)
 // 快速连划不应把没看的视频标成已看（随后会被清理），停留达到阈值才计数
 private const val WATCHED_DWELL_MS = 3_000L
 
+/**
+ * 视频播放面：竖屏流页签（startVideoId = null）与视频库点选进入（带返回键）共用。
+ * 朗读控制常驻播放条，书通过选书抽屉挑选。
+ */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun FeedScreen(container: AppContainer, navController: NavController) {
+fun PlayerScreen(
+    container: AppContainer,
+    navController: NavController,
+    startVideoId: Long? = null,
+) {
     val viewModel: FeedViewModel = viewModel(factory = FeedViewModel.factory(container))
     val feed by viewModel.feedItems.collectAsStateWithLifecycle()
     val lastRead by viewModel.lastRead.collectAsStateWithLifecycle()
     val availableCount by viewModel.availableCount.collectAsStateWithLifecycle()
     val settings by container.settingsRepository.settings
         .collectAsStateWithLifecycle(initialValue = ReaderSettings())
+    val allVideos by container.videoRepository.observeAll()
+        .collectAsStateWithLifecycle(initialValue = emptyList())
+    val books by container.bookRepository.observeBooks()
+        .collectAsStateWithLifecycle(initialValue = emptyList())
     val ttsState by TtsPlaybackBus.state.collectAsStateWithLifecycle()
     val controller = LocalTtsController.current
     val context = LocalContext.current
+
+    val items = if (startVideoId != null) {
+        allVideos.filter { it.state == VideoState.READY && it.localPath != null }.sortedBy { it.createdAt }
+    } else {
+        feed
+    }
 
     val pool = remember(context) { VideoPlayerPool(context) }
     DisposableEffect(pool) {
@@ -104,26 +141,36 @@ fun FeedScreen(container: AppContainer, navController: NavController) {
         }
     }
 
-    val pagerState = rememberPagerState { feed.size }
-    val feedState by rememberUpdatedState(feed)
+    val pagerState = rememberPagerState { items.size }
+    val itemsState by rememberUpdatedState(items)
+
+    var positioned by remember { mutableStateOf(startVideoId == null) }
+    LaunchedEffect(items, startVideoId) {
+        if (positioned || startVideoId == null) return@LaunchedEffect
+        val index = items.indexOfFirst { it.id == startVideoId }
+        if (index >= 0) {
+            pagerState.scrollToPage(index)
+            positioned = true
+        }
+    }
 
     var restoreId by remember { mutableStateOf<Long?>(null) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
-        restoreId = feedState.getOrNull(pagerState.settledPage)?.id
+        restoreId = itemsState.getOrNull(pagerState.settledPage)?.id
         viewModel.refresh()
     }
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { pool.pauseAll() }
     LifecycleEventEffect(Lifecycle.Event.ON_START) { pool.setPlaying(pagerState.settledPage, true) }
 
-    LaunchedEffect(feed) {
+    LaunchedEffect(items) {
         val target = restoreId ?: return@LaunchedEffect
-        val index = feed.indexOfFirst { it.id == target }
+        val index = items.indexOfFirst { it.id == target }
         pagerState.scrollToPage(if (index >= 0) index else 0)
         restoreId = null
     }
-    LaunchedEffect(feed.size) {
-        if (feed.isNotEmpty() && pagerState.currentPage > feed.lastIndex) {
-            pagerState.scrollToPage(feed.lastIndex)
+    LaunchedEffect(items.size) {
+        if (items.isNotEmpty() && pagerState.currentPage > items.lastIndex) {
+            pagerState.scrollToPage(items.lastIndex)
         }
     }
 
@@ -132,11 +179,11 @@ fun FeedScreen(container: AppContainer, navController: NavController) {
     LaunchedEffect(pagerState) {
         snapshotFlow { pagerState.settledPage }.collect { page ->
             val now = SystemClock.elapsedRealtime()
-            val items = feedState
-            if (lastSettledPage in items.indices && lastSettledPage != page &&
+            val currentItems = itemsState
+            if (lastSettledPage in currentItems.indices && lastSettledPage != page &&
                 now - settledAt >= WATCHED_DWELL_MS
             ) {
-                viewModel.markWatched(items[lastSettledPage].id)
+                viewModel.markWatched(currentItems[lastSettledPage].id)
             }
             lastSettledPage = page
             settledAt = now
@@ -152,6 +199,8 @@ fun FeedScreen(container: AppContainer, navController: NavController) {
         }
     }
 
+    var showBookPicker by remember { mutableStateOf(false) }
+
     val capsuleSpeed = if (ttsState.bookId != 0L) ttsState.speed else settings.ttsSpeed
     val onTogglePlay: () -> Unit = {
         val activeController = controller
@@ -161,27 +210,49 @@ fun FeedScreen(container: AppContainer, navController: NavController) {
                 Toast.makeText(context, "朗读服务连接中…", Toast.LENGTH_SHORT).show()
             ttsState.bookId == 0L && progress != null ->
                 activeController.openBook(progress.bookId, progress.chapterIndex, progress.sentenceIndex)
-            ttsState.bookId == 0L ->
-                navController.navigateToTab(SatisfyReadDestinations.SHELF)
+            ttsState.bookId == 0L -> showBookPicker = true
             ttsState.isPlaying -> activeController.pause()
             else -> activeController.play()
         }
     }
 
     Box(modifier = Modifier.fillMaxSize().background(Color.Black)) {
-        if (feed.isEmpty()) {
-            EmptyFeedContent(
-                modifier = Modifier.align(Alignment.Center),
-                onOpenShelf = { navController.navigateToTab(SatisfyReadDestinations.SHELF) },
-                onImportVideos = { videoPicker.launch(null) },
-            )
+        if (items.isEmpty()) {
+            if (startVideoId != null) {
+                Column(
+                    modifier = Modifier.align(Alignment.Center).padding(horizontal = 32.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Text(
+                        text = "视频不可用（文件可能已被清理）",
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = Color.White,
+                        textAlign = TextAlign.Center,
+                    )
+                    OutlinedButton(
+                        onClick = { navController.popBackStack() },
+                        modifier = Modifier.height(ButtonHeight),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
+                        border = BorderStroke(1.dp, Color.White.copy(alpha = 0.4f)),
+                    ) {
+                        Text("返回视频库")
+                    }
+                }
+            } else {
+                EmptyFeedContent(
+                    modifier = Modifier.align(Alignment.Center),
+                    onOpenShelf = { navController.navigateToTab(SatisfyReadDestinations.SHELF) },
+                    onImportVideos = { videoPicker.launch(null) },
+                )
+            }
         } else {
             VerticalPager(
                 state = pagerState,
                 modifier = Modifier.fillMaxSize(),
                 beyondViewportPageCount = 0,
             ) { page ->
-                val item = feed.getOrNull(page)
+                val item = items.getOrNull(page)
                 if (item != null) {
                     VideoPage(
                         item = item,
@@ -207,6 +278,21 @@ fun FeedScreen(container: AppContainer, navController: NavController) {
                     Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.35f), Color.Transparent)),
                 ),
         )
+        if (startVideoId != null) {
+            IconButton(
+                onClick = { navController.popBackStack() },
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .statusBarsPadding()
+                    .padding(8.dp),
+            ) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                    contentDescription = "返回",
+                    tint = Color.White,
+                )
+            }
+        }
 
         Column(modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth()) {
             TtsStatusStrip(
@@ -234,8 +320,60 @@ fun FeedScreen(container: AppContainer, navController: NavController) {
                         viewModel.persistSpeedSetting(next)
                     }
                 },
-                onOpenToc = { navController.navigateToTab(SatisfyReadDestinations.READING) },
+                onOpenToc = { showBookPicker = true },
             )
+        }
+    }
+
+    if (showBookPicker) {
+        ModalBottomSheet(onDismissRequest = { showBookPicker = false }) {
+            if (books.isEmpty()) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .navigationBarsPadding()
+                        .padding(24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Text(
+                        text = "书架还没有书，先导入一本就能边看边听",
+                        style = MaterialTheme.typography.bodyLarge,
+                        textAlign = TextAlign.Center,
+                    )
+                    Button(
+                        onClick = {
+                            showBookPicker = false
+                            navController.navigateToTab(SatisfyReadDestinations.SHELF)
+                        },
+                        modifier = Modifier.height(ButtonHeight),
+                    ) {
+                        Text("去书架导入图书")
+                    }
+                }
+            } else {
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .navigationBarsPadding(),
+                ) {
+                    items(books, key = { it.id }) { book ->
+                        ListItem(
+                            headlineContent = { Text(book.title) },
+                            modifier = Modifier.clickable {
+                                val saved = settings.progress?.takeIf { it.bookId == book.id }
+                                controller?.openBook(
+                                    book.id,
+                                    saved?.chapterIndex ?: 0,
+                                    saved?.sentenceIndex ?: 0,
+                                    autoPlay = true,
+                                )
+                                showBookPicker = false
+                            },
+                        )
+                    }
+                }
+            }
         }
     }
 }
@@ -310,82 +448,4 @@ private fun VideoPage(
 
 private class PlayerViewHolder {
     var view: PlayerView? = null
-}
-
-@Composable
-private fun EmptyFeedContent(
-    modifier: Modifier,
-    onOpenShelf: () -> Unit,
-    onImportVideos: () -> Unit,
-) {
-    Column(
-        modifier = modifier.padding(horizontal = 32.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Text(
-            text = "视频池为空",
-            style = MaterialTheme.typography.headlineSmall,
-            color = Color.White,
-        )
-        Text(
-            text = "导入 TXT / EPUB / DOCX 后，在目录里选一章就能边看边听；也可以先导入本地视频文件夹。",
-            style = MaterialTheme.typography.bodyMedium,
-            color = Color.White.copy(alpha = 0.7f),
-            textAlign = TextAlign.Center,
-        )
-        Spacer(modifier = Modifier.height(8.dp))
-        Button(
-            onClick = onOpenShelf,
-            modifier = Modifier.height(ButtonHeight),
-        ) {
-            Text("去书架导入图书")
-        }
-        OutlinedButton(
-            onClick = onImportVideos,
-            modifier = Modifier.height(ButtonHeight),
-            colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
-            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.4f)),
-        ) {
-            Text("导入本地视频文件夹")
-        }
-    }
-}
-
-@Composable
-private fun TtsStatusStrip(error: String?, isLoading: Boolean, onOpenSettings: () -> Unit) {
-    if (error == null && !isLoading) return
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp)
-            .padding(bottom = 6.dp),
-        shape = MaterialTheme.shapes.medium,
-        color = Color.Black.copy(alpha = 0.55f),
-        contentColor = Color.White,
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            if (error != null) {
-                Text(
-                    text = error,
-                    style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier.weight(1f),
-                )
-                TextButton(onClick = onOpenSettings) {
-                    Text("换引擎")
-                }
-            } else {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(14.dp),
-                    color = Color.White,
-                    strokeWidth = 2.dp,
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(text = "朗读加载中…", style = MaterialTheme.typography.bodySmall)
-            }
-        }
-    }
 }

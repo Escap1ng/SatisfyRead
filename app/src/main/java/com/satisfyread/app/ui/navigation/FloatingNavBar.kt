@@ -69,8 +69,7 @@ data class FloatingNavItem(val route: String, val label: String, @DrawableRes va
 object SatisfyReadTabs {
     val items = listOf(
         FloatingNavItem(SatisfyReadDestinations.SHELF, "书架", R.drawable.ic_nav_shelf),
-        FloatingNavItem(SatisfyReadDestinations.READING, "阅读", R.drawable.ic_nav_reading),
-        FloatingNavItem(SatisfyReadDestinations.FEED, "视频", R.drawable.ic_nav_home),
+        FloatingNavItem(SatisfyReadDestinations.VIDEOS, "视频", R.drawable.ic_nav_home),
         FloatingNavItem(SatisfyReadDestinations.SETTINGS, "设置", R.drawable.ic_nav_settings),
     )
 }

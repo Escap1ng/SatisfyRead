@@ -13,6 +13,7 @@ import com.satisfyread.app.di.AppContainer
 import com.satisfyread.app.domain.model.ReaderSettings
 import com.satisfyread.app.domain.model.SubtitleSize
 import com.satisfyread.app.domain.model.ThemeMode
+import com.satisfyread.app.domain.model.VideoTabMode
 import com.satisfyread.app.domain.repository.SettingsRepository
 import com.satisfyread.app.ui.tts.setTtsEngine
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -107,6 +108,10 @@ class SettingsViewModel(
 
     fun setSubtitleSize(size: SubtitleSize) {
         viewModelScope.launch { settingsRepository.setSubtitleSize(size) }
+    }
+
+    fun setVideoTabMode(mode: VideoTabMode) {
+        viewModelScope.launch { settingsRepository.setVideoTabMode(mode) }
     }
 
     companion object {

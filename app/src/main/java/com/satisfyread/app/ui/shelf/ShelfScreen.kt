@@ -31,7 +31,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -46,14 +45,8 @@ import com.satisfyread.app.di.AppContainer
 import com.satisfyread.app.domain.model.Book
 import com.satisfyread.app.ui.navigation.GlassTopBar
 import com.satisfyread.app.ui.navigation.SatisfyReadDestinations
-import com.satisfyread.app.ui.navigation.navigateToTab
 import com.satisfyread.app.ui.theme.PrimaryButton
-import com.satisfyread.app.ui.theme.SecondaryButton
-import com.satisfyread.app.ui.tts.LocalTtsController
-import com.satisfyread.app.ui.tts.openBook
 import java.util.Locale
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.launch
 
 private fun formatCharCount(count: Int): String =
     if (count >= 10_000) String.format(Locale.US, "%.1f 万字", count / 10_000.0) else "$count 字"
@@ -83,19 +76,13 @@ fun ShelfScreen(container: AppContainer, navController: NavController) {
     val importing by viewModel.importing.collectAsStateWithLifecycle()
     var bookToDelete by remember { mutableStateOf<Book?>(null) }
     val context = LocalContext.current
-    val controller = LocalTtsController.current
-    val scope = rememberCoroutineScope()
 
     val txtPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
             viewModel.importTxt(uri) { bookId ->
-                controller?.openBook(bookId, 0, 0, autoPlay = false)
-                navController.navigateToTab(SatisfyReadDestinations.READING)
+                navController.navigate(SatisfyReadDestinations.reader(bookId)) { launchSingleTop = true }
             }
         }
-    }
-    val videoPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
-        if (uri != null) viewModel.importLocalVideos(uri)
     }
     LaunchedEffect(Unit) {
         viewModel.messages.collect { message ->
@@ -130,33 +117,22 @@ fun ShelfScreen(container: AppContainer, navController: NavController) {
         topBar = { GlassTopBar("书架") },
     ) { paddingValues ->
         Column(modifier = Modifier.fillMaxSize().padding(paddingValues)) {
-            Row(
+            PrimaryButton(
+                onClick = {
+                    txtPicker.launch(
+                        arrayOf(
+                            "text/plain",
+                            "application/epub+zip",
+                            "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                            "application/octet-stream",
+                        ),
+                    )
+                },
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 12.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                PrimaryButton(
-                    onClick = {
-                        txtPicker.launch(
-                            arrayOf(
-                                "text/plain",
-                                "application/epub+zip",
-                                "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-                                "application/octet-stream",
-                            ),
-                        )
-                    },
-                    modifier = Modifier.weight(1f),
-                ) {
-                    Text("导入图书")
-                }
-                SecondaryButton(
-                    onClick = { videoPicker.launch(null) },
-                    modifier = Modifier.weight(1f),
-                ) {
-                    Text("导入视频文件夹")
-                }
+                Text("导入图书")
             }
             if (importing) {
                 LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
@@ -181,16 +157,8 @@ fun ShelfScreen(container: AppContainer, navController: NavController) {
                     items(books, key = { it.id }) { book ->
                         Card(
                             onClick = {
-                                scope.launch {
-                                    val saved = container.settingsRepository.settings.first().progress
-                                        ?.takeIf { it.bookId == book.id }
-                                    controller?.openBook(
-                                        book.id,
-                                        saved?.chapterIndex ?: 0,
-                                        saved?.sentenceIndex ?: 0,
-                                        autoPlay = false,
-                                    )
-                                    navController.navigateToTab(SatisfyReadDestinations.READING)
+                                navController.navigate(SatisfyReadDestinations.reader(book.id)) {
+                                    launchSingleTop = true
                                 }
                             },
                             modifier = Modifier.fillMaxWidth(),

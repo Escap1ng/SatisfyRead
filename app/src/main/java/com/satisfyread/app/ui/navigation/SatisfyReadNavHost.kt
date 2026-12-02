@@ -21,31 +21,41 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
 import com.satisfyread.app.di.AppContainer
+import com.satisfyread.app.domain.model.ReaderSettings
+import com.satisfyread.app.domain.model.VideoTabMode
 import com.satisfyread.app.playback.tts.TtsPlaybackBus
-import com.satisfyread.app.ui.feed.FeedScreen
-import com.satisfyread.app.ui.reading.ReadingScreen
+import com.satisfyread.app.ui.player.PlayerScreen
+import com.satisfyread.app.ui.reader.ReaderScreen
 import com.satisfyread.app.ui.settings.SettingsScreen
 import com.satisfyread.app.ui.shelf.ShelfScreen
 import com.satisfyread.app.ui.theme.LocalIsDarkTheme
 import com.satisfyread.app.ui.theme.Motion
 import com.satisfyread.app.ui.tts.LocalTtsController
 import com.satisfyread.app.ui.tts.openBook
+import com.satisfyread.app.ui.videos.VideoLibraryScreen
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.haze
 import kotlinx.coroutines.flow.first
 
 object SatisfyReadDestinations {
     const val SHELF = "shelf"
-    const val READING = "reading"
-    const val FEED = "feed"
+    const val VIDEOS = "videos"
     const val SETTINGS = "settings"
+    const val READER = "reader/{bookId}"
+    const val PLAYER = "player/{videoId}"
+
+    fun reader(bookId: Long): String = "reader/$bookId"
+    fun player(videoId: Long): String = "player/$videoId"
 }
 
 fun NavController.navigateToTab(route: String) {
@@ -76,14 +86,18 @@ fun SatisfyReadNavHost(container: AppContainer) {
         controller.openBook(progress.bookId, progress.chapterIndex, progress.sentenceIndex)
     }
 
-    // 系统栏图标对比度：浅色主题用深色图标，视频页黑底恒用浅色图标
+    // 系统栏图标对比度：浅色主题用深色图标，视频播放面（黑底）恒用浅色图标
+    val settings by container.settingsRepository.settings
+        .collectAsStateWithLifecycle(initialValue = ReaderSettings())
     val view = LocalView.current
     val context = LocalContext.current
     val isDark = LocalIsDarkTheme.current
-    DisposableEffect(isDark, currentRoute) {
+    val isVideoSurface = currentRoute == SatisfyReadDestinations.PLAYER ||
+        (currentRoute == SatisfyReadDestinations.VIDEOS && settings.videoTabMode == VideoTabMode.FEED)
+    DisposableEffect(isDark, isVideoSurface) {
         val window = (context as? Activity)?.window
         val controller = window?.let { WindowCompat.getInsetsController(it, view) }
-        val lightBars = !isDark && currentRoute != SatisfyReadDestinations.FEED
+        val lightBars = !isDark && !isVideoSurface
         controller?.isAppearanceLightStatusBars = lightBars
         controller?.isAppearanceLightNavigationBars = lightBars
         onDispose { }
@@ -109,14 +123,35 @@ fun SatisfyReadNavHost(container: AppContainer) {
                 composable(SatisfyReadDestinations.SHELF) {
                     ShelfScreen(container = container, navController = navController)
                 }
-                composable(SatisfyReadDestinations.READING) {
-                    ReadingScreen(container = container, navController = navController)
-                }
-                composable(SatisfyReadDestinations.FEED) {
-                    FeedScreen(container = container, navController = navController)
+                composable(SatisfyReadDestinations.VIDEOS) {
+                    if (settings.videoTabMode == VideoTabMode.FEED) {
+                        PlayerScreen(container = container, navController = navController)
+                    } else {
+                        VideoLibraryScreen(container = container, navController = navController)
+                    }
                 }
                 composable(SatisfyReadDestinations.SETTINGS) {
                     SettingsScreen(container = container, navController = navController)
+                }
+                composable(
+                    route = SatisfyReadDestinations.READER,
+                    arguments = listOf(navArgument("bookId") { type = NavType.LongType }),
+                ) { entry ->
+                    ReaderScreen(
+                        container = container,
+                        navController = navController,
+                        bookId = entry.arguments?.getLong("bookId") ?: 0L,
+                    )
+                }
+                composable(
+                    route = SatisfyReadDestinations.PLAYER,
+                    arguments = listOf(navArgument("videoId") { type = NavType.LongType }),
+                ) { entry ->
+                    PlayerScreen(
+                        container = container,
+                        navController = navController,
+                        startVideoId = entry.arguments?.getLong("videoId"),
+                    )
                 }
             }
         }

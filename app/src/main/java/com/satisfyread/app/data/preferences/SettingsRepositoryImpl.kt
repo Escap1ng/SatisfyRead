@@ -15,6 +15,7 @@ import com.satisfyread.app.domain.model.ReaderSettings
 import com.satisfyread.app.domain.model.ReadingProgress
 import com.satisfyread.app.domain.model.SubtitleSize
 import com.satisfyread.app.domain.model.ThemeMode
+import com.satisfyread.app.domain.model.VideoTabMode
 import com.satisfyread.app.domain.repository.SettingsRepository
 import java.io.IOException
 import kotlinx.coroutines.flow.Flow
@@ -92,6 +93,10 @@ class SettingsRepositoryImpl(
         dataStore.edit { prefs -> prefs[Keys.SUBTITLE_SIZE] = size.name }
     }
 
+    override suspend fun setVideoTabMode(mode: VideoTabMode) {
+        dataStore.edit { prefs -> prefs[Keys.VIDEO_TAB_MODE] = mode.name }
+    }
+
     override suspend fun recordFetch(at: Long, status: String) {
         dataStore.edit { prefs ->
             prefs[Keys.LAST_FETCH_AT] = at
@@ -142,6 +147,9 @@ class SettingsRepositoryImpl(
             subtitleSize = this[Keys.SUBTITLE_SIZE]?.let { name ->
                 SubtitleSize.entries.firstOrNull { it.name == name }
             } ?: SubtitleSize.MEDIUM,
+            videoTabMode = this[Keys.VIDEO_TAB_MODE]?.let { name ->
+                VideoTabMode.entries.firstOrNull { it.name == name }
+            } ?: VideoTabMode.LIBRARY,
             lastFetchAt = this[Keys.LAST_FETCH_AT],
             lastFetchStatus = this[Keys.LAST_FETCH_STATUS],
             progress = readProgress(),
@@ -169,6 +177,7 @@ class SettingsRepositoryImpl(
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val DYNAMIC_COLOR = booleanPreferencesKey("dynamic_color")
         val SUBTITLE_SIZE = stringPreferencesKey("subtitle_size")
+        val VIDEO_TAB_MODE = stringPreferencesKey("video_tab_mode")
         val LAST_FETCH_AT = longPreferencesKey("last_fetch_at")
         val LAST_FETCH_STATUS = stringPreferencesKey("last_fetch_status")
         val PROGRESS_BOOK_ID = longPreferencesKey("progress_book_id")

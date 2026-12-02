@@ -6,6 +6,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -24,7 +25,12 @@ val LocalHazeState = staticCompositionLocalOf<HazeState?> { null }
 // 页签顶栏：与底部胶囊同一玻璃语言（单层主题 tint + 模糊）
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun GlassTopBar(title: String, modifier: Modifier = Modifier) {
+fun GlassTopBar(
+    title: String,
+    modifier: Modifier = Modifier,
+    navigationIcon: @Composable () -> Unit = {},
+    actions: @Composable RowScope.() -> Unit = {},
+) {
     val hazeState = LocalHazeState.current
     val isDark = LocalIsDarkTheme.current
     val glassModifier = hazeState?.let { state ->
@@ -46,6 +52,8 @@ fun GlassTopBar(title: String, modifier: Modifier = Modifier) {
             )
         },
         modifier = modifier.then(glassModifier),
+        navigationIcon = navigationIcon,
+        actions = actions,
         colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
     )
 }

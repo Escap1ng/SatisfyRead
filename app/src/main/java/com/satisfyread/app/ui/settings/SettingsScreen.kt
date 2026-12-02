@@ -64,6 +64,7 @@ import com.satisfyread.app.di.AppContainer
 import com.satisfyread.app.domain.model.ReaderSettings
 import com.satisfyread.app.domain.model.SubtitleSize
 import com.satisfyread.app.domain.model.ThemeMode
+import com.satisfyread.app.domain.model.VideoTabMode
 import com.satisfyread.app.playback.tts.SleepTimer
 import com.satisfyread.app.ui.navigation.GlassTopBar
 import com.satisfyread.app.ui.theme.PrimaryButton
@@ -207,6 +208,31 @@ fun SettingsScreen(container: AppContainer, navController: NavController) {
                     text = "视频永不抢占音频焦点，朗读不会被视频打断",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+            SettingsSection("视频页签") {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    VIDEO_TAB_MODE_OPTIONS.forEach { (mode, label) ->
+                        FilterChip(
+                            selected = settings.videoTabMode == mode,
+                            onClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                viewModel.setVideoTabMode(mode)
+                            },
+                            label = { Text(label) },
+                            shape = MaterialTheme.shapes.small,
+                        )
+                    }
+                }
+                Text(
+                    text = "视频库：浏览全部视频，点选进入播放；竖屏流：打开即上下滑刷未看视频",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 4.dp),
                 )
             }
 
@@ -570,6 +596,11 @@ private val SUBTITLE_SIZE_OPTIONS = listOf(
     SubtitleSize.SMALL to "小",
     SubtitleSize.MEDIUM to "标准",
     SubtitleSize.LARGE to "大",
+)
+
+private val VIDEO_TAB_MODE_OPTIONS = listOf(
+    VideoTabMode.LIBRARY to "视频库",
+    VideoTabMode.FEED to "竖屏流",
 )
 
 private fun formatLastFetch(timestamp: Long): String {

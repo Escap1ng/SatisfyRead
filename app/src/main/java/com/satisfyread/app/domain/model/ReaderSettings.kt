@@ -11,6 +11,8 @@ enum class ThemeMode { SYSTEM, LIGHT, DARK }
 
 enum class SubtitleSize { SMALL, MEDIUM, LARGE }
 
+enum class VideoTabMode { LIBRARY, FEED }
+
 data class ReaderSettings(
     val ttsSpeed: Float = DEFAULT_TTS_SPEED,
     val whiteNoiseVolume: Float = DEFAULT_WHITE_NOISE_VOLUME,
@@ -22,6 +24,7 @@ data class ReaderSettings(
     val themeMode: ThemeMode = ThemeMode.LIGHT,
     val dynamicColor: Boolean = false,
     val subtitleSize: SubtitleSize = SubtitleSize.MEDIUM,
+    val videoTabMode: VideoTabMode = VideoTabMode.LIBRARY,
     val lastFetchAt: Long? = null,
     val lastFetchStatus: String? = null,
     val progress: ReadingProgress? = null,
