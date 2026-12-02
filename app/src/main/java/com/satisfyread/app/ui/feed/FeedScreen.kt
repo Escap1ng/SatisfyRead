@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.VerticalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -42,6 +41,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
@@ -204,6 +204,17 @@ fun FeedScreen(container: AppContainer, navController: NavController) {
             }
         }
 
+        // 状态栏对比度：亮色视频上保证浅色图标可读
+        Box(
+            modifier = Modifier
+                .align(Alignment.TopStart)
+                .fillMaxWidth()
+                .height(48.dp)
+                .background(
+                    Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.35f), Color.Transparent)),
+                ),
+        )
+
         Column(modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth()) {
             TtsStatusStrip(
                 error = ttsState.error,
@@ -355,7 +366,7 @@ private fun TtsStatusStrip(error: String?, isLoading: Boolean, onOpenSettings: (
             .fillMaxWidth()
             .padding(horizontal = 16.dp)
             .padding(bottom = 6.dp),
-        shape = RoundedCornerShape(16.dp),
+        shape = MaterialTheme.shapes.medium,
         color = Color.Black.copy(alpha = 0.55f),
         contentColor = Color.White,
     ) {

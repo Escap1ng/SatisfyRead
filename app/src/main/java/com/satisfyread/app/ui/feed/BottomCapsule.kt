@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
@@ -59,7 +58,7 @@ fun PlayerStrip(
             // 悬浮导航栏占位：底部边距 16 + 栏高 64 + 间隙 8
             .padding(horizontal = 16.dp)
             .padding(bottom = 88.dp),
-        shape = RoundedCornerShape(28.dp),
+        shape = MaterialTheme.shapes.extraLarge,
         color = PlayerStripSurface,
         contentColor = Color.White,
     ) {
@@ -71,7 +70,7 @@ fun PlayerStrip(
             Column(
                 modifier = Modifier
                     .weight(1f)
-                    .clip(RoundedCornerShape(12.dp))
+                    .clip(MaterialTheme.shapes.small)
                     .clickable(onClick = onOpenToc)
                     .padding(horizontal = 6.dp, vertical = 4.dp),
             ) {

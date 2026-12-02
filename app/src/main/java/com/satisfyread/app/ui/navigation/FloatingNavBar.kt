@@ -53,7 +53,7 @@ import dev.chrisbanes.haze.HazeTint
 import dev.chrisbanes.haze.hazeChild
 
 private val BarHeight = 64.dp
-private val BarRadius = 28.dp
+private val BarRadius = 32.dp
 private val CircleSize = 40.dp
 
 data class FloatingNavItem(val route: String, val label: String, @DrawableRes val iconRes: Int)
@@ -147,7 +147,7 @@ fun FloatingNavBar(
                         .weight(1f)
                         .fillMaxHeight()
                         .padding(horizontal = 4.dp)
-                        .clip(RoundedCornerShape(20.dp))
+                        .clip(MaterialTheme.shapes.large)
                         .background(Color.White.copy(alpha = pressGlow))
                         .graphicsLayer {
                             scaleX = pressScale

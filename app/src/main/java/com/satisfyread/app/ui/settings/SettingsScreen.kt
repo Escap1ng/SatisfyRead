@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
@@ -126,7 +125,7 @@ fun SettingsScreen(container: AppContainer, navController: NavController) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
+                        .clip(MaterialTheme.shapes.small)
                         .clickable {
                             haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                             viewModel.setDynamicColor(!settings.dynamicColor)
@@ -343,7 +342,7 @@ fun SettingsScreen(container: AppContainer, navController: NavController) {
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(top = 8.dp)
-                        .clip(RoundedCornerShape(12.dp))
+                        .clip(MaterialTheme.shapes.small)
                         .clickable {
                             haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                             viewModel.setWifiOnly(!settings.wifiOnlyFetch)
@@ -404,7 +403,7 @@ fun SettingsScreen(container: AppContainer, navController: NavController) {
 private fun SettingsSection(title: String, content: @Composable ColumnScope.() -> Unit) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
+        shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.surfaceContainerLow,
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
@@ -426,7 +425,7 @@ private fun EngineRow(label: String, sub: String?, selected: Boolean, onClick: (
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 48.dp)
-            .clip(RoundedCornerShape(12.dp))
+            .clip(MaterialTheme.shapes.small)
             .clickable(onClick = onClick)
             .padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
