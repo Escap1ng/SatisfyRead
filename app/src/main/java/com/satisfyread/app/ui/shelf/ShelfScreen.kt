@@ -18,14 +18,12 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -48,6 +46,8 @@ import androidx.navigation.NavController
 import com.satisfyread.app.di.AppContainer
 import com.satisfyread.app.domain.model.Book
 import com.satisfyread.app.ui.navigation.SatisfyReadDestinations
+import com.satisfyread.app.ui.theme.PrimaryButton
+import com.satisfyread.app.ui.theme.SecondaryButton
 import java.util.Locale
 
 private fun formatCharCount(count: Int): String =
@@ -133,7 +133,7 @@ fun ShelfScreen(container: AppContainer, navController: NavController) {
                     .padding(horizontal = 16.dp, vertical = 12.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Button(
+                PrimaryButton(
                     onClick = {
                         txtPicker.launch(
                             arrayOf(
@@ -148,7 +148,7 @@ fun ShelfScreen(container: AppContainer, navController: NavController) {
                 ) {
                     Text("导入图书")
                 }
-                OutlinedButton(
+                SecondaryButton(
                     onClick = { videoPicker.launch(null) },
                     modifier = Modifier.weight(1f),
                 ) {

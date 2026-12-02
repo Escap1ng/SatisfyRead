@@ -63,6 +63,7 @@ import com.satisfyread.app.playback.tts.TtsPlaybackBus
 import com.satisfyread.app.playback.video.VideoPlayerPool
 import com.satisfyread.app.ui.navigation.SatisfyReadDestinations
 import com.satisfyread.app.ui.navigation.navigateToTab
+import com.satisfyread.app.ui.theme.ButtonHeight
 import com.satisfyread.app.ui.tts.LocalTtsController
 import com.satisfyread.app.ui.tts.openBook
 import com.satisfyread.app.ui.tts.skipSentences
@@ -298,12 +299,16 @@ private fun VideoPage(
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     OutlinedButton(
                         onClick = { pool.retry(page) },
+                        modifier = Modifier.height(ButtonHeight),
                         colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
                         border = BorderStroke(1.dp, Color.White.copy(alpha = 0.4f)),
                     ) {
                         Text("重试")
                     }
-                    Button(onClick = onSkip) {
+                    Button(
+                        onClick = onSkip,
+                        modifier = Modifier.height(ButtonHeight),
+                    ) {
                         Text("跳过")
                     }
                 }
@@ -345,11 +350,15 @@ private fun EmptyFeedContent(
             textAlign = TextAlign.Center,
         )
         Spacer(modifier = Modifier.height(8.dp))
-        Button(onClick = onOpenShelf) {
+        Button(
+            onClick = onOpenShelf,
+            modifier = Modifier.height(ButtonHeight),
+        ) {
             Text("去书架导入图书")
         }
         OutlinedButton(
             onClick = onImportVideos,
+            modifier = Modifier.height(ButtonHeight),
             colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
             border = BorderStroke(1.dp, Color.White.copy(alpha = 0.4f)),
         ) {

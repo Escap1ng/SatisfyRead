@@ -22,9 +22,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -37,7 +35,6 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -62,6 +59,8 @@ import com.satisfyread.app.di.AppContainer
 import com.satisfyread.app.domain.model.ReaderSettings
 import com.satisfyread.app.domain.model.ThemeMode
 import com.satisfyread.app.playback.tts.SleepTimer
+import com.satisfyread.app.ui.theme.PrimaryButton
+import com.satisfyread.app.ui.theme.SecondaryButton
 import com.satisfyread.app.ui.tts.LocalTtsController
 import com.satisfyread.app.work.VideoPoolScheduler
 import java.util.Locale
@@ -117,6 +116,7 @@ fun SettingsScreen(container: AppContainer, navController: NavController) {
                                 viewModel.setThemeMode(mode)
                             },
                             label = { Text(label) },
+                            shape = MaterialTheme.shapes.small,
                         )
                     }
                 }
@@ -237,6 +237,7 @@ fun SettingsScreen(container: AppContainer, navController: NavController) {
                         selected = !timer.isActive,
                         onClick = { SleepTimer.cancel() },
                         label = { Text("关闭") },
+                        shape = MaterialTheme.shapes.small,
                     )
                     SLEEP_TIMER_OPTIONS.forEach { minutes ->
                         FilterChip(
@@ -246,6 +247,7 @@ fun SettingsScreen(container: AppContainer, navController: NavController) {
                                 SleepTimer.start(minutes)
                             },
                             label = { Text("${minutes} 分钟") },
+                            shape = MaterialTheme.shapes.small,
                         )
                     }
                 }
@@ -263,29 +265,29 @@ fun SettingsScreen(container: AppContainer, navController: NavController) {
 
             Spacer(modifier = Modifier.height(12.dp))
             SettingsSection("离线视频池") {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = "待看 $availableVideos / ${settings.poolTarget}",
-                        style = MaterialTheme.typography.titleSmall,
-                        modifier = Modifier.weight(1f),
-                    )
-                    FilledTonalButton(
-                        onClick = {
-                            scope.launch { VideoPoolScheduler.requestRefill(context.applicationContext) }
-                            Toast.makeText(context, "已加入后台抓取队列（满足网络条件时执行）", Toast.LENGTH_SHORT).show()
-                        },
-                    ) {
-                        Icon(Icons.Filled.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text("立即补充")
-                    }
-                }
+                Text(
+                    text = "待看 $availableVideos / ${settings.poolTarget}",
+                    style = MaterialTheme.typography.titleSmall,
+                )
                 Text(
                     text = "后台按关键词抓取竖屏短视频（720p/1080p MP4），仅在满足网络条件时运行；失败可改用书架里的本地视频导入。",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 4.dp),
                 )
+
+                Spacer(modifier = Modifier.height(12.dp))
+                SecondaryButton(
+                    onClick = {
+                        scope.launch { VideoPoolScheduler.requestRefill(context.applicationContext) }
+                        Toast.makeText(context, "已加入后台抓取队列（满足网络条件时执行）", Toast.LENGTH_SHORT).show()
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Icon(Icons.Filled.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text("立即补充")
+                }
 
                 Spacer(modifier = Modifier.height(12.dp))
                 Text(text = "关键词", style = MaterialTheme.typography.titleSmall)
@@ -302,7 +304,7 @@ fun SettingsScreen(container: AppContainer, navController: NavController) {
                         label = { Text("新关键词") },
                         modifier = Modifier.weight(1f),
                     )
-                    Button(
+                    PrimaryButton(
                         onClick = {
                             viewModel.addKeyword(keywordDraft)
                             keywordDraft = ""
@@ -322,6 +324,7 @@ fun SettingsScreen(container: AppContainer, navController: NavController) {
                             selected = false,
                             onClick = {},
                             label = { Text(keyword) },
+                            shape = MaterialTheme.shapes.small,
                             trailingIcon = {
                                 Icon(
                                     imageVector = Icons.Filled.Close,
@@ -389,6 +392,7 @@ fun SettingsScreen(container: AppContainer, navController: NavController) {
                             selected = settings.videoHeightCap == cap,
                             onClick = { viewModel.setVideoHeightCap(cap) },
                             label = { Text("${cap}p") },
+                            shape = MaterialTheme.shapes.small,
                         )
                     }
                 }
