@@ -7,6 +7,8 @@ data class ReadingProgress(
     val charOffset: Int,
 )
 
+enum class ThemeMode { SYSTEM, LIGHT, DARK }
+
 data class ReaderSettings(
     val ttsSpeed: Float = DEFAULT_TTS_SPEED,
     val whiteNoiseVolume: Float = DEFAULT_WHITE_NOISE_VOLUME,
@@ -15,6 +17,8 @@ data class ReaderSettings(
     val wifiOnlyFetch: Boolean = true,
     val poolTarget: Int = DEFAULT_POOL_TARGET,
     val videoHeightCap: Int = DEFAULT_VIDEO_HEIGHT_CAP,
+    val themeMode: ThemeMode = ThemeMode.LIGHT,
+    val dynamicColor: Boolean = false,
     val progress: ReadingProgress? = null,
 ) {
     companion object {

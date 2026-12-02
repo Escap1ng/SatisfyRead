@@ -61,6 +61,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.satisfyread.app.di.AppContainer
 import com.satisfyread.app.domain.model.ReaderSettings
+import com.satisfyread.app.domain.model.ThemeMode
 import com.satisfyread.app.playback.tts.SleepTimer
 import com.satisfyread.app.ui.tts.LocalTtsController
 import com.satisfyread.app.work.VideoPoolScheduler
@@ -103,6 +104,52 @@ fun SettingsScreen(container: AppContainer, navController: NavController) {
         ) {
             Spacer(modifier = Modifier.height(12.dp))
 
+            SettingsSection("外观") {
+                Text(text = "主题模式", style = MaterialTheme.typography.titleSmall)
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.padding(top = 4.dp),
+                ) {
+                    THEME_MODE_OPTIONS.forEach { (mode, label) ->
+                        FilterChip(
+                            selected = settings.themeMode == mode,
+                            onClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                viewModel.setThemeMode(mode)
+                            },
+                            label = { Text(label) },
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(12.dp))
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .clickable {
+                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            viewModel.setDynamicColor(!settings.dynamicColor)
+                        }
+                        .padding(vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(text = "动态取色", style = MaterialTheme.typography.bodyLarge)
+                        Text(
+                            text = "跟随系统壁纸取色（Android 12+），关闭时使用粉色主题",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Switch(
+                        checked = settings.dynamicColor,
+                        onCheckedChange = null,
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
             SettingsSection("朗读") {
                 var speed by remember { mutableFloatStateOf(settings.ttsSpeed) }
                 LaunchedEffect(settings.ttsSpeed) { speed = settings.ttsSpeed }
@@ -404,6 +451,12 @@ private fun formatSpeedLabel(speed: Float): String {
 }
 
 private val SLEEP_TIMER_OPTIONS = listOf(15, 30, 45, 60)
+
+private val THEME_MODE_OPTIONS = listOf(
+    ThemeMode.SYSTEM to "跟随系统",
+    ThemeMode.LIGHT to "浅色",
+    ThemeMode.DARK to "深色",
+)
 
 private fun formatRemaining(seconds: Int): String =
     String.format(Locale.US, "%d:%02d", seconds / 60, seconds % 60)

@@ -13,6 +13,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.satisfyread.app.domain.model.ReaderSettings
 import com.satisfyread.app.domain.model.ReadingProgress
+import com.satisfyread.app.domain.model.ThemeMode
 import com.satisfyread.app.domain.repository.SettingsRepository
 import java.io.IOException
 import kotlinx.coroutines.flow.Flow
@@ -78,6 +79,14 @@ class SettingsRepositoryImpl(
         }
     }
 
+    override suspend fun setThemeMode(mode: ThemeMode) {
+        dataStore.edit { prefs -> prefs[Keys.THEME_MODE] = mode.name }
+    }
+
+    override suspend fun setDynamicColor(enabled: Boolean) {
+        dataStore.edit { prefs -> prefs[Keys.DYNAMIC_COLOR] = enabled }
+    }
+
     override suspend fun saveProgress(bookId: Long, chapterIndex: Int, sentenceIndex: Int, charOffset: Int) {
         dataStore.edit { prefs ->
             prefs[Keys.PROGRESS_BOOK_ID] = bookId
@@ -114,6 +123,10 @@ class SettingsRepositoryImpl(
             poolTarget = (this[Keys.POOL_TARGET] ?: ReaderSettings.DEFAULT_POOL_TARGET)
                 .coerceIn(ReaderSettings.MIN_POOL_TARGET, ReaderSettings.MAX_POOL_TARGET),
             videoHeightCap = this[Keys.VIDEO_HEIGHT_CAP] ?: ReaderSettings.DEFAULT_VIDEO_HEIGHT_CAP,
+            themeMode = this[Keys.THEME_MODE]?.let { name ->
+                ThemeMode.entries.firstOrNull { it.name == name }
+            } ?: ReaderSettings().themeMode,
+            dynamicColor = this[Keys.DYNAMIC_COLOR] ?: false,
             progress = readProgress(),
         )
     }
@@ -136,6 +149,8 @@ class SettingsRepositoryImpl(
         val WIFI_ONLY = booleanPreferencesKey("wifi_only_fetch")
         val POOL_TARGET = intPreferencesKey("pool_target")
         val VIDEO_HEIGHT_CAP = intPreferencesKey("video_height_cap")
+        val THEME_MODE = stringPreferencesKey("theme_mode")
+        val DYNAMIC_COLOR = booleanPreferencesKey("dynamic_color")
         val PROGRESS_BOOK_ID = longPreferencesKey("progress_book_id")
         val PROGRESS_CHAPTER = intPreferencesKey("progress_chapter_index")
         val PROGRESS_SENTENCE = intPreferencesKey("progress_sentence_index")

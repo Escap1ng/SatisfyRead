@@ -1,6 +1,7 @@
 package com.satisfyread.app.domain.repository
 
 import com.satisfyread.app.domain.model.ReaderSettings
+import com.satisfyread.app.domain.model.ThemeMode
 import kotlinx.coroutines.flow.Flow
 
 interface SettingsRepository {
@@ -12,6 +13,8 @@ interface SettingsRepository {
     suspend fun setWifiOnlyFetch(enabled: Boolean)
     suspend fun setPoolTarget(target: Int)
     suspend fun setVideoHeightCap(height: Int)
+    suspend fun setThemeMode(mode: ThemeMode)
+    suspend fun setDynamicColor(enabled: Boolean)
     suspend fun saveProgress(bookId: Long, chapterIndex: Int, sentenceIndex: Int, charOffset: Int)
     suspend fun clearProgressIf(bookId: Long)
 }

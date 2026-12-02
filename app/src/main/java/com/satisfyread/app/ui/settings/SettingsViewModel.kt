@@ -11,6 +11,7 @@ import com.satisfyread.app.data.tts.TtsEngineCatalog
 import com.satisfyread.app.data.tts.TtsEngineInfo
 import com.satisfyread.app.di.AppContainer
 import com.satisfyread.app.domain.model.ReaderSettings
+import com.satisfyread.app.domain.model.ThemeMode
 import com.satisfyread.app.domain.repository.SettingsRepository
 import com.satisfyread.app.ui.tts.setTtsEngine
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -93,6 +94,14 @@ class SettingsViewModel(
 
     fun setVideoHeightCap(height: Int) {
         viewModelScope.launch { settingsRepository.setVideoHeightCap(height) }
+    }
+
+    fun setThemeMode(mode: ThemeMode) {
+        viewModelScope.launch { settingsRepository.setThemeMode(mode) }
+    }
+
+    fun setDynamicColor(enabled: Boolean) {
+        viewModelScope.launch { settingsRepository.setDynamicColor(enabled) }
     }
 
     companion object {
