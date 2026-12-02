@@ -1,7 +1,6 @@
 package com.satisfyread.app.ui.navigation
 
 import androidx.annotation.DrawableRes
-import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
@@ -22,17 +21,15 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -51,8 +48,6 @@ import com.satisfyread.app.ui.theme.NavGlassBorderDark
 import com.satisfyread.app.ui.theme.NavGlassBorderLight
 import com.satisfyread.app.ui.theme.NavGlassTintDark
 import com.satisfyread.app.ui.theme.NavGlassTintLight
-import com.satisfyread.app.ui.theme.NavSelectedLabelDark
-import com.satisfyread.app.ui.theme.NavSelectedLabelLight
 import com.satisfyread.app.ui.theme.NavUnselectedDark
 import com.satisfyread.app.ui.theme.NavUnselectedLight
 import dev.chrisbanes.haze.HazeState
@@ -62,7 +57,8 @@ import dev.chrisbanes.haze.hazeChild
 
 private val BarHeight = 64.dp
 private val BarRadius = 32.dp
-private val CircleSize = 40.dp
+private val IndicatorHeight = 56.dp
+private val IndicatorInset = 4.dp
 
 data class FloatingNavItem(val route: String, val label: String, @DrawableRes val iconRes: Int)
 
@@ -86,7 +82,6 @@ fun FloatingNavBar(
     val glassTint = if (isDark) NavGlassTintDark else NavGlassTintLight
     val glassBorder = if (isDark) NavGlassBorderDark else NavGlassBorderLight
     val unselectedColor = if (isDark) NavUnselectedDark else NavUnselectedLight
-    val selectedLabelColor = if (isDark) NavSelectedLabelDark else NavSelectedLabelLight
     val items = SatisfyReadTabs.items
     val selectedIndex = items.indexOfFirst { it.route == selectedRoute }.coerceAtLeast(0)
 
@@ -109,33 +104,23 @@ fun FloatingNavBar(
             .border(BorderStroke(1.dp, glassBorder), RoundedCornerShape(BarRadius)),
     ) {
         val itemWidthPx = constraints.maxWidth.toFloat() / items.size
-        val circlePx = with(LocalDensity.current) { CircleSize.toPx() }
+        val insetPx = with(LocalDensity.current) { IndicatorInset.toPx() }
+        val indicatorWidth = maxWidth / items.size - IndicatorInset * 2
         val indicatorX by animateFloatAsState(
             targetValue = selectedIndex.toFloat(),
             animationSpec = Motion.navIndicator(),
             label = "navIndicatorX",
         )
-        val indicatorScale = remember { Animatable(1f) }
-        var settled by remember { mutableStateOf(false) }
-        LaunchedEffect(selectedIndex) {
-            if (settled) {
-                indicatorScale.snapTo(0.7f)
-                indicatorScale.animateTo(1f, Motion.navIndicatorSettle())
-            } else {
-                settled = true
-            }
-        }
 
-        // 选中项的主题色圆底：位移 + 缩放过渡
+        // 选中项的主题色胶囊底（罩住图标+文字整项）：平滑位移过渡
         Box(
             modifier = Modifier
                 .align(Alignment.TopStart)
-                .padding(top = 3.dp)
-                .size(CircleSize)
+                .padding(top = 4.dp)
+                .width(indicatorWidth)
+                .height(IndicatorHeight)
                 .graphicsLayer {
-                    translationX = indicatorX * itemWidthPx + itemWidthPx / 2f - circlePx / 2f
-                    scaleX = indicatorScale.value
-                    scaleY = indicatorScale.value
+                    translationX = indicatorX * itemWidthPx + insetPx
                 }
                 .clip(CircleShape)
                 .background(MaterialTheme.colorScheme.primary),
@@ -178,7 +163,7 @@ fun FloatingNavBar(
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Box(
-                            modifier = Modifier.size(CircleSize),
+                            modifier = Modifier.size(36.dp),
                             contentAlignment = Alignment.Center,
                         ) {
                             Icon(
@@ -192,7 +177,7 @@ fun FloatingNavBar(
                         Text(
                             text = item.label,
                             style = MaterialTheme.typography.labelMedium,
-                            color = if (selected) selectedLabelColor else unselectedColor,
+                            color = if (selected) Color.White else unselectedColor,
                         )
                     }
                 }

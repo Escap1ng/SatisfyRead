@@ -62,8 +62,6 @@ val NavGlassBorderLight = Color(0x80FFFFFF)
 val NavGlassBorderDark = Color(0x26FFFFFF)
 val NavUnselectedLight = Color(0xFF524345)
 val NavUnselectedDark = Color(0xFFD6C2C4)
-val NavSelectedLabelLight = Color(0xFF8E4957)
-val NavSelectedLabelDark = Color(0xFFFFFFFF)
 
 // feed 播放条底（视频黑底上恒用深色玻璃）
 val PlayerStripSurface = Color(0x801A1112)

@@ -1,6 +1,7 @@
 package com.satisfyread.app.ui.navigation
 
 import android.app.Activity
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -65,6 +66,15 @@ fun NavController.navigateToTab(route: String) {
     }
 }
 
+// 页签推过渡方向：按页签顺序决定左/右，非页签路由默认向前
+private fun tabDirection(fromRoute: String?, toRoute: String?): Int {
+    val routes = SatisfyReadTabs.items.map { it.route }
+    val from = routes.indexOf(fromRoute)
+    val to = routes.indexOf(toRoute)
+    if (from < 0 || to < 0 || from == to) return 1
+    return if (to > from) 1 else -1
+}
+
 @Composable
 fun SatisfyReadNavHost(container: AppContainer) {
     val navController = rememberNavController()
@@ -108,14 +118,24 @@ fun SatisfyReadNavHost(container: AppContainer) {
                 navController = navController,
                 startDestination = SatisfyReadDestinations.SHELF,
                 enterTransition = {
-                    fadeIn(tween(Motion.FADE_IN_MS)) + slideInHorizontally(Motion.spatial()) { it / 8 }
+                    val dir = tabDirection(initialState.destination.route, targetState.destination.route)
+                    fadeIn(tween(Motion.TAB_MS, easing = FastOutSlowInEasing)) +
+                        slideInHorizontally(tween(Motion.TAB_MS, easing = FastOutSlowInEasing)) { dir * it / 12 }
                 },
-                exitTransition = { fadeOut(tween(Motion.FADE_OUT_MS)) },
+                exitTransition = {
+                    val dir = tabDirection(initialState.destination.route, targetState.destination.route)
+                    fadeOut(tween(Motion.TAB_MS, easing = FastOutSlowInEasing)) +
+                        slideOutHorizontally(tween(Motion.TAB_MS, easing = FastOutSlowInEasing)) { -dir * it / 12 }
+                },
                 popEnterTransition = {
-                    fadeIn(tween(Motion.FADE_IN_MS)) + slideInHorizontally(Motion.spatial()) { -it / 8 }
+                    val dir = tabDirection(initialState.destination.route, targetState.destination.route)
+                    fadeIn(tween(Motion.TAB_MS, easing = FastOutSlowInEasing)) +
+                        slideInHorizontally(tween(Motion.TAB_MS, easing = FastOutSlowInEasing)) { dir * it / 12 }
                 },
                 popExitTransition = {
-                    fadeOut(tween(Motion.FADE_OUT_MS)) + slideOutHorizontally(Motion.spatial()) { -it / 8 }
+                    val dir = tabDirection(initialState.destination.route, targetState.destination.route)
+                    fadeOut(tween(Motion.TAB_MS, easing = FastOutSlowInEasing)) +
+                        slideOutHorizontally(tween(Motion.TAB_MS, easing = FastOutSlowInEasing)) { -dir * it / 12 }
                 },
             ) {
                 composable(SatisfyReadDestinations.SHELF) {
