@@ -2,7 +2,6 @@ package com.satisfyread.app.ui.navigation
 
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
@@ -47,6 +46,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.satisfyread.app.R
 import com.satisfyread.app.ui.theme.LocalIsDarkTheme
+import com.satisfyread.app.ui.theme.Motion
 import com.satisfyread.app.ui.theme.NavGlassBorderDark
 import com.satisfyread.app.ui.theme.NavGlassBorderLight
 import com.satisfyread.app.ui.theme.NavGlassTintDark
@@ -113,7 +113,7 @@ fun FloatingNavBar(
         val circlePx = with(LocalDensity.current) { CircleSize.toPx() }
         val indicatorX by animateFloatAsState(
             targetValue = selectedIndex.toFloat(),
-            animationSpec = tween(250, easing = FastOutSlowInEasing),
+            animationSpec = Motion.navIndicator(),
             label = "navIndicatorX",
         )
         val indicatorScale = remember { Animatable(1f) }
@@ -121,7 +121,7 @@ fun FloatingNavBar(
         LaunchedEffect(selectedIndex) {
             if (settled) {
                 indicatorScale.snapTo(0.7f)
-                indicatorScale.animateTo(1f, tween(250))
+                indicatorScale.animateTo(1f, Motion.navIndicatorSettle())
             } else {
                 settled = true
             }
@@ -149,12 +149,12 @@ fun FloatingNavBar(
                 val pressed by interactionSource.collectIsPressedAsState()
                 val pressScale by animateFloatAsState(
                     targetValue = if (pressed) 0.95f else 1f,
-                    animationSpec = tween(120),
+                    animationSpec = Motion.press(),
                     label = "navPress",
                 )
                 val pressGlow by animateFloatAsState(
                     targetValue = if (pressed) 0.12f else 0f,
-                    animationSpec = tween(120),
+                    animationSpec = tween(Motion.GLOW_MS),
                     label = "navGlow",
                 )
                 Box(

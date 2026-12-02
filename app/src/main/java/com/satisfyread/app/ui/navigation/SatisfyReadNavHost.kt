@@ -34,6 +34,7 @@ import com.satisfyread.app.ui.reading.ReadingScreen
 import com.satisfyread.app.ui.settings.SettingsScreen
 import com.satisfyread.app.ui.shelf.ShelfScreen
 import com.satisfyread.app.ui.theme.LocalIsDarkTheme
+import com.satisfyread.app.ui.theme.Motion
 import com.satisfyread.app.ui.tts.LocalTtsController
 import com.satisfyread.app.ui.tts.openBook
 import dev.chrisbanes.haze.HazeState
@@ -95,12 +96,14 @@ fun SatisfyReadNavHost(container: AppContainer) {
                 navController = navController,
                 startDestination = SatisfyReadDestinations.SHELF,
                 enterTransition = {
-                    fadeIn(tween(220)) + slideInHorizontally(tween(220)) { it / 6 }
+                    fadeIn(tween(Motion.FADE_IN_MS)) + slideInHorizontally(Motion.spatial()) { it / 8 }
                 },
-                exitTransition = { fadeOut(tween(160)) },
-                popEnterTransition = { fadeIn(tween(220)) },
+                exitTransition = { fadeOut(tween(Motion.FADE_OUT_MS)) },
+                popEnterTransition = {
+                    fadeIn(tween(Motion.FADE_IN_MS)) + slideInHorizontally(Motion.spatial()) { -it / 8 }
+                },
                 popExitTransition = {
-                    fadeOut(tween(160)) + slideOutHorizontally(tween(220)) { it / 6 }
+                    fadeOut(tween(Motion.FADE_OUT_MS)) + slideOutHorizontally(Motion.spatial()) { -it / 8 }
                 },
             ) {
                 composable(SatisfyReadDestinations.SHELF) {
