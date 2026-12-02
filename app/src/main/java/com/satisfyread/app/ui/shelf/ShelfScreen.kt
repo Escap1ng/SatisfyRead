@@ -33,6 +33,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -46,9 +47,14 @@ import androidx.navigation.NavController
 import com.satisfyread.app.di.AppContainer
 import com.satisfyread.app.domain.model.Book
 import com.satisfyread.app.ui.navigation.SatisfyReadDestinations
+import com.satisfyread.app.ui.navigation.navigateToTab
 import com.satisfyread.app.ui.theme.PrimaryButton
 import com.satisfyread.app.ui.theme.SecondaryButton
+import com.satisfyread.app.ui.tts.LocalTtsController
+import com.satisfyread.app.ui.tts.openBook
 import java.util.Locale
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 
 private fun formatCharCount(count: Int): String =
     if (count >= 10_000) String.format(Locale.US, "%.1f 万字", count / 10_000.0) else "$count 字"
@@ -79,11 +85,14 @@ fun ShelfScreen(container: AppContainer, navController: NavController) {
     val importing by viewModel.importing.collectAsStateWithLifecycle()
     var bookToDelete by remember { mutableStateOf<Book?>(null) }
     val context = LocalContext.current
+    val controller = LocalTtsController.current
+    val scope = rememberCoroutineScope()
 
     val txtPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
             viewModel.importTxt(uri) { bookId ->
-                navController.navigate(SatisfyReadDestinations.toc(bookId)) { launchSingleTop = true }
+                controller?.openBook(bookId, 0, 0, autoPlay = false)
+                navController.navigateToTab(SatisfyReadDestinations.READING)
             }
         }
     }
@@ -178,8 +187,16 @@ fun ShelfScreen(container: AppContainer, navController: NavController) {
                     items(books, key = { it.id }) { book ->
                         Card(
                             onClick = {
-                                navController.navigate(SatisfyReadDestinations.toc(book.id)) {
-                                    launchSingleTop = true
+                                scope.launch {
+                                    val saved = container.settingsRepository.settings.first().progress
+                                        ?.takeIf { it.bookId == book.id }
+                                    controller?.openBook(
+                                        book.id,
+                                        saved?.chapterIndex ?: 0,
+                                        saved?.sentenceIndex ?: 0,
+                                        autoPlay = false,
+                                    )
+                                    navController.navigateToTab(SatisfyReadDestinations.READING)
                                 }
                             },
                             modifier = Modifier.fillMaxWidth(),

@@ -127,14 +127,6 @@ fun FeedScreen(container: AppContainer, navController: NavController) {
         }
     }
 
-    var autoResumed by remember { mutableStateOf(false) }
-    LaunchedEffect(controller, lastRead.progress) {
-        if (autoResumed || controller == null || ttsState.bookId != 0L) return@LaunchedEffect
-        val progress = lastRead.progress ?: return@LaunchedEffect
-        autoResumed = true
-        controller.openBook(progress.bookId, progress.chapterIndex, progress.sentenceIndex)
-    }
-
     var lastSettledPage by remember { mutableIntStateOf(-1) }
     var settledAt by remember { mutableLongStateOf(0L) }
     LaunchedEffect(pagerState) {
@@ -242,14 +234,7 @@ fun FeedScreen(container: AppContainer, navController: NavController) {
                         viewModel.persistSpeedSetting(next)
                     }
                 },
-                onOpenToc = {
-                    val bookId = ttsState.bookId.takeIf { it != 0L } ?: lastRead.book?.id
-                    if (bookId != null) {
-                        navController.navigate(SatisfyReadDestinations.toc(bookId)) { launchSingleTop = true }
-                    } else {
-                        navController.navigateToTab(SatisfyReadDestinations.SHELF)
-                    }
-                },
+                onOpenToc = { navController.navigateToTab(SatisfyReadDestinations.READING) },
             )
         }
     }

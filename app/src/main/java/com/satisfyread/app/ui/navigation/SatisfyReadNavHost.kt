@@ -8,33 +8,36 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavController
 import androidx.navigation.NavGraph.Companion.findStartDestination
-import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
-import androidx.navigation.navArgument
 import com.satisfyread.app.di.AppContainer
+import com.satisfyread.app.playback.tts.TtsPlaybackBus
 import com.satisfyread.app.ui.feed.FeedScreen
+import com.satisfyread.app.ui.reading.ReadingScreen
 import com.satisfyread.app.ui.settings.SettingsScreen
 import com.satisfyread.app.ui.shelf.ShelfScreen
-import com.satisfyread.app.ui.toc.TocScreen
+import com.satisfyread.app.ui.tts.LocalTtsController
+import com.satisfyread.app.ui.tts.openBook
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.haze
+import kotlinx.coroutines.flow.first
 
 object SatisfyReadDestinations {
-    const val FEED = "feed"
     const val SHELF = "shelf"
+    const val READING = "reading"
+    const val FEED = "feed"
     const val SETTINGS = "settings"
-    const val TOC = "toc/{bookId}"
-
-    fun toc(bookId: Long): String = "toc/$bookId"
 }
 
 fun NavController.navigateToTab(route: String) {
@@ -54,11 +57,22 @@ fun SatisfyReadNavHost(container: AppContainer) {
     val tabRoutes = remember { SatisfyReadTabs.items.map { it.route } }
     val showNavBar = currentRoute in tabRoutes
 
+    // 冷启动续读：不论落在哪个页签，恢复上次阅读位置的音频
+    val controller = LocalTtsController.current
+    var coldStartResumed by remember { mutableStateOf(false) }
+    LaunchedEffect(controller) {
+        if (coldStartResumed || controller == null) return@LaunchedEffect
+        coldStartResumed = true
+        if (TtsPlaybackBus.state.value.bookId != 0L) return@LaunchedEffect
+        val progress = container.settingsRepository.settings.first().progress ?: return@LaunchedEffect
+        controller.openBook(progress.bookId, progress.chapterIndex, progress.sentenceIndex)
+    }
+
     Box(modifier = Modifier.fillMaxSize()) {
         Box(modifier = Modifier.fillMaxSize().haze(hazeState)) {
             NavHost(
                 navController = navController,
-                startDestination = SatisfyReadDestinations.FEED,
+                startDestination = SatisfyReadDestinations.SHELF,
                 enterTransition = {
                     fadeIn(tween(220)) + slideInHorizontally(tween(220)) { it / 6 }
                 },
@@ -68,24 +82,17 @@ fun SatisfyReadNavHost(container: AppContainer) {
                     fadeOut(tween(160)) + slideOutHorizontally(tween(220)) { it / 6 }
                 },
             ) {
-                composable(SatisfyReadDestinations.FEED) {
-                    FeedScreen(container = container, navController = navController)
-                }
                 composable(SatisfyReadDestinations.SHELF) {
                     ShelfScreen(container = container, navController = navController)
                 }
+                composable(SatisfyReadDestinations.READING) {
+                    ReadingScreen(container = container, navController = navController)
+                }
+                composable(SatisfyReadDestinations.FEED) {
+                    FeedScreen(container = container, navController = navController)
+                }
                 composable(SatisfyReadDestinations.SETTINGS) {
                     SettingsScreen(container = container, navController = navController)
-                }
-                composable(
-                    route = SatisfyReadDestinations.TOC,
-                    arguments = listOf(navArgument("bookId") { type = NavType.LongType }),
-                ) { backStackEntry ->
-                    TocScreen(
-                        container = container,
-                        navController = navController,
-                        bookId = backStackEntry.arguments?.getLong("bookId") ?: 0L,
-                    )
                 }
             }
         }
