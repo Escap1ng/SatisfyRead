@@ -55,10 +55,15 @@ val SatisfyReadDarkColorScheme = darkColorScheme(
     surfaceContainerHigh = Color(0xFF312829),
 )
 
-// 悬浮导航栏：半透明深色底（毛玻璃唯一 tint 层，勿再叠加 backgroundColor）；选中圆底用 MaterialTheme.colorScheme.primary（主题色变量）
-val FloatingNavSurface = Color(0xB3101511)
-val FloatingNavUnselected = Color(0xFFBFC9C1)
-val FloatingNavSelected = Color(0xFFFFFFFF)
+// 玻璃悬浮层：单层 tint（haze backgroundColor 必须留 Transparent，勿叠加）
+val NavGlassTintLight = Color(0x80FFF8F7)
+val NavGlassTintDark = Color(0x801A1112)
+val NavGlassBorderLight = Color(0x80FFFFFF)
+val NavGlassBorderDark = Color(0x26FFFFFF)
+val NavUnselectedLight = Color(0xFF524345)
+val NavUnselectedDark = Color(0xFFD6C2C4)
+val NavSelectedLabelLight = Color(0xFF8E4957)
+val NavSelectedLabelDark = Color(0xFFFFFFFF)
 
-// feed 播放条底
-val PlayerStripSurface = Color(0x99101511)
+// feed 播放条底（视频黑底上恒用深色玻璃）
+val PlayerStripSurface = Color(0x801A1112)

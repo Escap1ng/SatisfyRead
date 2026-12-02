@@ -1,5 +1,6 @@
 package com.satisfyread.app.ui.navigation
 
+import android.app.Activity
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -8,6 +9,8 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -15,6 +18,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
+import androidx.core.view.WindowCompat
 import androidx.navigation.NavController
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
@@ -27,6 +33,7 @@ import com.satisfyread.app.ui.feed.FeedScreen
 import com.satisfyread.app.ui.reading.ReadingScreen
 import com.satisfyread.app.ui.settings.SettingsScreen
 import com.satisfyread.app.ui.shelf.ShelfScreen
+import com.satisfyread.app.ui.theme.LocalIsDarkTheme
 import com.satisfyread.app.ui.tts.LocalTtsController
 import com.satisfyread.app.ui.tts.openBook
 import dev.chrisbanes.haze.HazeState
@@ -68,8 +75,22 @@ fun SatisfyReadNavHost(container: AppContainer) {
         controller.openBook(progress.bookId, progress.chapterIndex, progress.sentenceIndex)
     }
 
-    Box(modifier = Modifier.fillMaxSize()) {
-        Box(modifier = Modifier.fillMaxSize().haze(hazeState)) {
+    // 系统栏图标对比度：浅色主题用深色图标，视频页黑底恒用浅色图标
+    val view = LocalView.current
+    val context = LocalContext.current
+    val isDark = LocalIsDarkTheme.current
+    DisposableEffect(isDark, currentRoute) {
+        val window = (context as? Activity)?.window
+        val controller = window?.let { WindowCompat.getInsetsController(it, view) }
+        val lightBars = !isDark && currentRoute != SatisfyReadDestinations.FEED
+        controller?.isAppearanceLightStatusBars = lightBars
+        controller?.isAppearanceLightNavigationBars = lightBars
+        onDispose { }
+    }
+
+    CompositionLocalProvider(LocalHazeState provides hazeState) {
+        Box(modifier = Modifier.fillMaxSize()) {
+            Box(modifier = Modifier.fillMaxSize().haze(hazeState)) {
             NavHost(
                 navController = navController,
                 startDestination = SatisfyReadDestinations.SHELF,
@@ -99,11 +120,12 @@ fun SatisfyReadNavHost(container: AppContainer) {
 
         if (showNavBar) {
             FloatingNavBar(
-                selectedRoute = currentRoute ?: SatisfyReadDestinations.FEED,
+                selectedRoute = currentRoute ?: SatisfyReadDestinations.SHELF,
                 hazeState = hazeState,
                 onTabSelected = { route -> navController.navigateToTab(route) },
                 modifier = Modifier.align(Alignment.BottomCenter),
             )
+        }
         }
     }
 }

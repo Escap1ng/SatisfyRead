@@ -5,7 +5,9 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -44,9 +46,15 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.satisfyread.app.R
-import com.satisfyread.app.ui.theme.FloatingNavSelected
-import com.satisfyread.app.ui.theme.FloatingNavSurface
-import com.satisfyread.app.ui.theme.FloatingNavUnselected
+import com.satisfyread.app.ui.theme.LocalIsDarkTheme
+import com.satisfyread.app.ui.theme.NavGlassBorderDark
+import com.satisfyread.app.ui.theme.NavGlassBorderLight
+import com.satisfyread.app.ui.theme.NavGlassTintDark
+import com.satisfyread.app.ui.theme.NavGlassTintLight
+import com.satisfyread.app.ui.theme.NavSelectedLabelDark
+import com.satisfyread.app.ui.theme.NavSelectedLabelLight
+import com.satisfyread.app.ui.theme.NavUnselectedDark
+import com.satisfyread.app.ui.theme.NavUnselectedLight
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.HazeStyle
 import dev.chrisbanes.haze.HazeTint
@@ -75,6 +83,11 @@ fun FloatingNavBar(
     modifier: Modifier = Modifier,
 ) {
     val haptic = LocalHapticFeedback.current
+    val isDark = LocalIsDarkTheme.current
+    val glassTint = if (isDark) NavGlassTintDark else NavGlassTintLight
+    val glassBorder = if (isDark) NavGlassBorderDark else NavGlassBorderLight
+    val unselectedColor = if (isDark) NavUnselectedDark else NavUnselectedLight
+    val selectedLabelColor = if (isDark) NavSelectedLabelDark else NavSelectedLabelLight
     val items = SatisfyReadTabs.items
     val selectedIndex = items.indexOfFirst { it.route == selectedRoute }.coerceAtLeast(0)
 
@@ -88,12 +101,13 @@ fun FloatingNavBar(
             .clip(RoundedCornerShape(BarRadius))
             .hazeChild(hazeState) {
                 style = HazeStyle(
-                    // 背景留空，只叠一层深色 tint，保证模糊内容透得出来
+                    // 背景留空，只叠一层主题 tint，保证模糊内容透得出来
                     backgroundColor = Color.Transparent,
-                    tint = HazeTint(FloatingNavSurface),
-                    blurRadius = 24.dp,
+                    tint = HazeTint(glassTint),
+                    blurRadius = 28.dp,
                 )
-            },
+            }
+            .border(BorderStroke(1.dp, glassBorder), RoundedCornerShape(BarRadius)),
     ) {
         val itemWidthPx = constraints.maxWidth.toFloat() / items.size
         val circlePx = with(LocalDensity.current) { CircleSize.toPx() }
@@ -172,14 +186,14 @@ fun FloatingNavBar(
                                 painter = painterResource(item.iconRes),
                                 contentDescription = item.label,
                                 modifier = Modifier.size(22.dp),
-                                tint = if (selected) FloatingNavSelected else FloatingNavUnselected,
+                                tint = if (selected) Color.White else unselectedColor,
                             )
                         }
                         Spacer(modifier = Modifier.height(1.dp))
                         Text(
                             text = item.label,
                             style = MaterialTheme.typography.labelMedium,
-                            color = if (selected) FloatingNavSelected else FloatingNavUnselected,
+                            color = if (selected) selectedLabelColor else unselectedColor,
                         )
                     }
                 }

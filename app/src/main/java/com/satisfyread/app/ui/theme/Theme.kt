@@ -9,8 +9,13 @@ import androidx.compose.material3.Typography
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+
+// 当前应用主题是否为深色（动态取色时同样跟随主题模式，供玻璃层选色）
+val LocalIsDarkTheme = staticCompositionLocalOf { false }
 
 private val SatisfyReadShapes = Shapes(
     extraSmall = RoundedCornerShape(12.dp),
@@ -38,6 +43,9 @@ fun SatisfyReadTheme(
         colorScheme = colorScheme,
         typography = Typography(),
         shapes = SatisfyReadShapes,
-        content = content,
-    )
+    ) {
+        CompositionLocalProvider(LocalIsDarkTheme provides darkTheme) {
+            content()
+        }
+    }
 }

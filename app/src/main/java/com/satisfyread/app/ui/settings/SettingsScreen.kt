@@ -22,7 +22,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -35,7 +34,6 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -59,6 +57,7 @@ import com.satisfyread.app.di.AppContainer
 import com.satisfyread.app.domain.model.ReaderSettings
 import com.satisfyread.app.domain.model.ThemeMode
 import com.satisfyread.app.playback.tts.SleepTimer
+import com.satisfyread.app.ui.navigation.GlassTopBar
 import com.satisfyread.app.ui.theme.PrimaryButton
 import com.satisfyread.app.ui.theme.SecondaryButton
 import com.satisfyread.app.ui.tts.LocalTtsController
@@ -67,7 +66,7 @@ import java.util.Locale
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SettingsScreen(container: AppContainer, navController: NavController) {
     val viewModel: SettingsViewModel = viewModel(factory = SettingsViewModel.factory(container))
@@ -86,11 +85,7 @@ fun SettingsScreen(container: AppContainer, navController: NavController) {
     }
 
     Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text("设置") },
-            )
-        },
+        topBar = { GlassTopBar("设置") },
     ) { paddingValues ->
         Column(
             modifier = Modifier
