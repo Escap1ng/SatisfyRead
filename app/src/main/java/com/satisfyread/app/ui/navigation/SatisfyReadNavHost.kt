@@ -9,7 +9,6 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -103,9 +102,8 @@ fun SatisfyReadNavHost(container: AppContainer) {
         onDispose { }
     }
 
-    CompositionLocalProvider(LocalHazeState provides hazeState) {
-        Box(modifier = Modifier.fillMaxSize()) {
-            Box(modifier = Modifier.fillMaxSize().haze(hazeState)) {
+    Box(modifier = Modifier.fillMaxSize()) {
+        Box(modifier = Modifier.fillMaxSize().haze(hazeState)) {
             NavHost(
                 navController = navController,
                 startDestination = SatisfyReadDestinations.SHELF,
@@ -163,7 +161,6 @@ fun SatisfyReadNavHost(container: AppContainer) {
                 onTabSelected = { route -> navController.navigateToTab(route) },
                 modifier = Modifier.align(Alignment.BottomCenter),
             )
-        }
         }
     }
 }
