@@ -14,19 +14,24 @@ SatisfyRead 使用一套隔离的便携工具链构建，不修改系统 PATH / 
 
 ## 日常构建
 
+自 v0.2 起分 `lite` / `full` 两个 flavor（同一 applicationId、同一签名，可直接覆盖安装升级）：
+
+- `lite`：不含在线视频组件（无 Python/FFmpeg 原生载荷），实测约 22MB；本地阅读与本地视频完整可用；设置页提供「安装在线视频组件」入口，下载 `full` 包交系统安装器覆盖安装。
+- `full`：含 youtubedl-android 在线抓取，实测约 67MB。
+
 ```bash
 cd "/d/000GH more/地毯"
 export JAVA_HOME="$HOME/.satisfyread-toolchain/jdk/jdk-17.0.21.1+2"
 export PATH="$JAVA_HOME/bin:$PATH"
-./gradlew :app:assembleDebug
-./gradlew :app:testDebugUnitTest
+./gradlew :app:assembleLiteDebug :app:assembleFullDebug
+./gradlew :app:testLiteDebugUnitTest :app:testFullDebugUnitTest
 ```
 
 `gradle.properties` 的 `org.gradle.jvmargs` 不要加 `-Dfile.encoding=UTF-8`：中文项目路径 + Windows GBK 环境下会导致单测 worker 读 classpath 失败（ClassNotFoundException），详细原因已写在 `gradle.properties` 注里。
 
-产物：`app/build/outputs/apk/debug/app-debug.apk`。
+产物：`app/build/outputs/apk/{lite,full}/debug/app-{lite,full}-debug.apk`。
 
-自 v0.1.0 起 `defaultConfig` 只保留 `arm64-v8a`（16KB 对齐与体积考虑），debug 与 release 均为 arm64 单 ABI，体积约 60MB；32 位与 x86 设备不再支持。
+自 v0.1.0 起 `defaultConfig` 只保留 `arm64-v8a`（16KB 对齐与体积考虑），debug 与 release 均为 arm64 单 ABI；32 位与 x86 设备不再支持。
 
 首次用 Wrapper 构建时，Wrapper 会自行下载 Gradle 8.11.1 到 `~/.gradle`。国内网络慢时有两种替代：
 
@@ -48,24 +53,27 @@ export PATH="$JAVA_HOME/bin:$PATH"
 ```bash
 export JAVA_HOME="$HOME/.satisfyread-toolchain/jdk/jdk-17.0.21.1+2"
 GRADLE="$HOME/.satisfyread-toolchain/gradle/gradle-8.11.1/bin/gradle"
-"$GRADLE" :app:assembleRelease
+"$GRADLE" :app:assembleLiteRelease :app:assembleFullRelease
 
 # 验签 + 确认仅 arm64
 "$HOME/.satisfyread-toolchain/sdk/build-tools/35.0.0/apksigner.bat" verify --print-certs \
-  app/build/outputs/apk/release/app-release.apk
+  app/build/outputs/apk/lite/release/app-lite-release.apk \
+  app/build/outputs/apk/full/release/app-full-release.apk
 ```
 
-产物：`app/build/outputs/apk/release/app-release.apk`。
+产物：`app/build/outputs/apk/{lite,full}/release/app-{lite,full}-release.apk`。
 
-发布到 GitHub Release（标题与说明用中文）：
+发布到 GitHub Release（标题与说明用中文）。**每个版本必须同时上传两个资产**（lite 内「安装在线视频组件」按版本号拼 full 资产名下载，缺一即 404）：
 
 ```bash
-git tag v0.1.0 && git push origin v0.1.0
-gh release create v0.1.0 app/build/outputs/apk/release/app-release.apk \
-  --title "v0.1.0" --notes "…"
+git tag v0.2.0 && git push origin v0.2.0
+gh release create v0.2.0 \
+  app/build/outputs/apk/lite/release/app-lite-release.apk#SatisfyRead-v0.2.0-arm64-lite.apk \
+  app/build/outputs/apk/full/release/app-full-release.apk#SatisfyRead-v0.2.0-arm64-full.apk \
+  --title "v0.2.0" --notes "…"
 ```
 
-注意：release 签名与 debug 不同，手机上从 debug 换装 release 必须先卸载旧版（应用数据会清空）。
+注意：release 签名与 debug 不同，手机上从 debug 换装 release 必须先卸载旧版（应用数据会清空）。lite 与 full 同签名同 versionCode，互相覆盖安装不丢数据。
 
 ## 从零重建工具链
 
@@ -112,12 +120,13 @@ yes | cmd //c "$(cygpath -w "$TC/sdk/cmdline-tools/latest/bin/sdkmanager.bat")" 
 
 ## 许可证
 
-本项目按 GNU General Public License v3.0 发布（全文见 `LICENSE`）。由于依赖 GPL-3.0 的 youtubedl-android，分发 APK 时须同时提供对应源码。
+本项目按 GNU General Public License v3.0 发布（全文见 `LICENSE`）。分发 APK 时须同时提供对应源码。
 
 主要第三方组件及许可：
 
-| 组件 | 许可 |
-| --- | --- |
-| AndroidX（Compose、Media3、Room、WorkManager、DataStore 等） | Apache-2.0 |
-| Kotlin / kotlinx.coroutines | Apache-2.0 |
-| youtubedl-android 0.18.1（含捆绑的 Python、QuickJS、yt-dlp、FFmpeg） | GPL-3.0（捆绑组件以各自上游许可为准） |
+| 组件 | 许可 | 所在包型 |
+| --- | --- | --- |
+| AndroidX（Compose、Media3、Room、WorkManager、DataStore 等） | Apache-2.0 | 两者 |
+| Kotlin / kotlinx.coroutines | Apache-2.0 | 两者 |
+| haze | Apache-2.0 | 两者 |
+| youtubedl-android 0.18.1（含捆绑的 Python、QuickJS、yt-dlp、FFmpeg） | GPL-3.0（捆绑组件以各自上游许可为准） | 仅 full |

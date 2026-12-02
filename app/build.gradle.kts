@@ -29,6 +29,18 @@ android {
         }
     }
 
+    flavorDimensions += "module"
+    productFlavors {
+        create("lite") {
+            dimension = "module"
+            buildConfigField("boolean", "ONLINE_VIDEO", "false")
+        }
+        create("full") {
+            dimension = "module"
+            buildConfigField("boolean", "ONLINE_VIDEO", "true")
+        }
+    }
+
     signingConfigs {
         if (signingPropsFile.exists()) {
             create("release") {
@@ -60,6 +72,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 
     packaging {
@@ -112,8 +125,9 @@ dependencies {
     implementation(libs.androidx.work.runtime.ktx)
     implementation(libs.androidx.documentfile)
 
-    implementation(libs.youtubedl.library)
-    implementation(libs.youtubedl.ffmpeg)
+    // 在线视频组件（Python/FFmpeg 原生载荷约 47MB）只进完整版；精简版经设置页覆盖安装完整版
+    "fullImplementation"(libs.youtubedl.library)
+    "fullImplementation"(libs.youtubedl.ffmpeg)
     implementation(libs.haze)
 
     implementation(libs.kotlinx.coroutines.android)

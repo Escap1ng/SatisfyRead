@@ -1,5 +1,7 @@
 package com.satisfyread.app.ui.settings
 
+import android.app.DownloadManager
+import android.content.Context
 import android.widget.Toast
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -26,6 +28,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.InputChip
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
@@ -38,9 +41,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -53,6 +59,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
+import com.satisfyread.app.BuildConfig
 import com.satisfyread.app.di.AppContainer
 import com.satisfyread.app.domain.model.ReaderSettings
 import com.satisfyread.app.domain.model.ThemeMode
@@ -64,6 +71,7 @@ import com.satisfyread.app.ui.tts.LocalTtsController
 import com.satisfyread.app.work.VideoPoolScheduler
 import java.util.Locale
 import kotlin.math.roundToInt
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -259,6 +267,7 @@ fun SettingsScreen(container: AppContainer, navController: NavController) {
             }
 
             Spacer(modifier = Modifier.height(12.dp))
+            if (BuildConfig.ONLINE_VIDEO) {
             SettingsSection("离线视频池") {
                 Text(
                     text = "待看 $availableVideos / ${settings.poolTarget}",
@@ -392,6 +401,9 @@ fun SettingsScreen(container: AppContainer, navController: NavController) {
                     }
                 }
             }
+            } else {
+                SettingsSection("在线视频组件") { OnlineModuleContent(context) }
+            }
 
             Spacer(modifier = Modifier.height(24.dp))
         }
@@ -439,6 +451,82 @@ private fun EngineRow(label: String, sub: String?, selected: Boolean, onClick: (
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+        }
+    }
+}
+
+@Composable
+private fun OnlineModuleContent(context: Context) {
+    var downloadId by rememberSaveable { mutableLongStateOf(-1L) }
+    var percent by remember { mutableIntStateOf(0) }
+    var failed by remember { mutableStateOf(false) }
+    var installRequested by remember { mutableStateOf(false) }
+
+    LaunchedEffect(downloadId) {
+        if (downloadId <= 0L) return@LaunchedEffect
+        while (true) {
+            val info = ModuleInstaller.queryStatus(context, downloadId)
+            when {
+                info.status == DownloadManager.STATUS_SUCCESSFUL -> {
+                    downloadId = -1L
+                    installRequested = true
+                    ModuleInstaller.launchInstall(context)
+                }
+                info.status == DownloadManager.STATUS_FAILED ||
+                    info.status == ModuleInstaller.STATUS_MISSING -> {
+                    downloadId = -1L
+                    failed = true
+                }
+                else -> percent = info.progressPercent
+            }
+            if (downloadId <= 0L) break
+            delay(500)
+        }
+    }
+
+    Text(
+        text = "未安装。安装后可按关键词后台抓取 YouTube 短视频；本地导入图书与本地视频不受影响。",
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    Spacer(modifier = Modifier.height(12.dp))
+    if (downloadId > 0L) {
+        LinearProgressIndicator(
+            progress = { percent / 100f },
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Spacer(modifier = Modifier.height(6.dp))
+        Text(text = "下载中 $percent%", style = MaterialTheme.typography.labelMedium)
+    } else {
+        PrimaryButton(
+            onClick = {
+                if (!ModuleInstaller.canInstallPackages(context)) {
+                    ModuleInstaller.openInstallPermissionSettings(context)
+                } else {
+                    failed = false
+                    installRequested = false
+                    downloadId = ModuleInstaller.startDownload(context)
+                }
+            },
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Text(if (failed) "重试安装在线视频组件" else "安装在线视频组件（约 67MB）")
+        }
+        if (failed) {
+            Text(
+                text = "下载失败，请检查网络后重试（境内直连 GitHub 不稳定）",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.error,
+                modifier = Modifier.padding(top = 6.dp),
+            )
+        }
+        if (installRequested) {
+            Text(
+                text = "下载完成，请在系统安装器中确认；覆盖安装后数据保留",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 6.dp),
+            )
         }
     }
 }
