@@ -13,11 +13,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.List
-import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material3.Icon
@@ -35,10 +32,14 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.satisfyread.app.ui.theme.PlayerStripSurface
 import java.util.Locale
 
+/**
+ * 悬浮导航栏上方的单行播放条：书名/章节（点击开目录）+ 倍速 + 上一句/播放/下一句。
+ */
 @Composable
-fun BottomCapsule(
+fun PlayerStrip(
     title: String,
     chapterTitle: String?,
     isPlaying: Boolean,
@@ -47,9 +48,7 @@ fun BottomCapsule(
     onSkipPrevious: () -> Unit,
     onSkipNext: () -> Unit,
     onCycleSpeed: () -> Unit,
-    onOpenShelf: () -> Unit,
     onOpenToc: () -> Unit,
-    onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val haptic = LocalHapticFeedback.current
@@ -57,78 +56,71 @@ fun BottomCapsule(
         modifier = modifier
             .fillMaxWidth()
             .navigationBarsPadding()
+            // 悬浮导航栏占位：底部边距 16 + 栏高 64 + 间隙 8
             .padding(horizontal = 16.dp)
-            .padding(bottom = 10.dp),
+            .padding(bottom = 88.dp),
         shape = RoundedCornerShape(28.dp),
-        color = Color.Black.copy(alpha = 0.55f),
+        color = PlayerStripSurface,
         contentColor = Color.White,
     ) {
-        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(modifier = Modifier.weight(1f)) {
+        Row(
+            modifier = Modifier.padding(start = 14.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .clip(RoundedCornerShape(12.dp))
+                    .clickable(onClick = onOpenToc)
+                    .padding(horizontal = 6.dp, vertical = 4.dp),
+            ) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (!chapterTitle.isNullOrBlank()) {
                     Text(
-                        text = title,
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold,
+                        text = chapterTitle,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Color.White.copy(alpha = 0.7f),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    if (!chapterTitle.isNullOrBlank()) {
-                        Text(
-                            text = chapterTitle,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = Color.White.copy(alpha = 0.7f),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
                 }
-                SpeedChip(speed = speed, onClick = onCycleSpeed)
             }
-            Spacer(modifier = Modifier.height(2.dp))
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(2.dp),
+            SpeedChip(speed = speed, onClick = onCycleSpeed)
+            IconButton(
+                onClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                    onSkipPrevious()
+                },
             ) {
-                IconButton(
-                    onClick = {
-                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                        onSkipPrevious()
-                    },
-                ) {
-                    Icon(Icons.Filled.SkipPrevious, contentDescription = "上一句")
-                }
-                IconButton(
-                    onClick = {
-                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                        onTogglePlay()
-                    },
-                    modifier = Modifier.size(48.dp),
-                ) {
-                    Icon(
-                        imageVector = if (isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
-                        contentDescription = if (isPlaying) "暂停" else "播放",
-                        modifier = Modifier.size(30.dp),
-                    )
-                }
-                IconButton(
-                    onClick = {
-                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                        onSkipNext()
-                    },
-                ) {
-                    Icon(Icons.Filled.SkipNext, contentDescription = "下一句")
-                }
-                Spacer(modifier = Modifier.weight(1f))
-                IconButton(onClick = onOpenShelf) {
-                    Icon(Icons.Filled.MenuBook, contentDescription = "书架")
-                }
-                IconButton(onClick = onOpenToc) {
-                    Icon(Icons.Filled.List, contentDescription = "目录")
-                }
-                IconButton(onClick = onOpenSettings) {
-                    Icon(Icons.Filled.Settings, contentDescription = "设置")
-                }
+                Icon(Icons.Filled.SkipPrevious, contentDescription = "上一句")
+            }
+            IconButton(
+                onClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                    onTogglePlay()
+                },
+                modifier = Modifier.size(44.dp),
+            ) {
+                Icon(
+                    imageVector = if (isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                    contentDescription = if (isPlaying) "暂停" else "播放",
+                    modifier = Modifier.size(28.dp),
+                )
+            }
+            IconButton(
+                onClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                    onSkipNext()
+                },
+            ) {
+                Icon(Icons.Filled.SkipNext, contentDescription = "下一句")
             }
         }
     }

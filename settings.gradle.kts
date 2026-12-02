@@ -15,10 +15,11 @@ pluginManagement {
 dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
-        // yt-dlp 的 AAR 接近 200MB，走阿里云镜像避免 Maven Central 直连超时
+        // 大体积/国内直连慢的依赖走阿里云镜像（yt-dlp AAR 近 200MB、haze）
         maven("https://maven.aliyun.com/repository/central") {
             content {
                 includeGroup("io.github.junkfood02.youtubedl-android")
+                includeGroup("dev.chrisbanes.haze")
             }
         }
         google()

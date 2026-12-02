@@ -62,6 +62,7 @@ import com.satisfyread.app.domain.model.VideoItem
 import com.satisfyread.app.playback.tts.TtsPlaybackBus
 import com.satisfyread.app.playback.video.VideoPlayerPool
 import com.satisfyread.app.ui.navigation.SatisfyReadDestinations
+import com.satisfyread.app.ui.navigation.navigateToTab
 import com.satisfyread.app.ui.tts.LocalTtsController
 import com.satisfyread.app.ui.tts.openBook
 import com.satisfyread.app.ui.tts.skipSentences
@@ -168,7 +169,7 @@ fun FeedScreen(container: AppContainer, navController: NavController) {
             ttsState.bookId == 0L && progress != null ->
                 activeController.openBook(progress.bookId, progress.chapterIndex, progress.sentenceIndex)
             ttsState.bookId == 0L ->
-                navController.navigate(SatisfyReadDestinations.SHELF) { launchSingleTop = true }
+                navController.navigateToTab(SatisfyReadDestinations.SHELF)
             ttsState.isPlaying -> activeController.pause()
             else -> activeController.play()
         }
@@ -178,9 +179,7 @@ fun FeedScreen(container: AppContainer, navController: NavController) {
         if (feed.isEmpty()) {
             EmptyFeedContent(
                 modifier = Modifier.align(Alignment.Center),
-                onOpenShelf = {
-                    navController.navigate(SatisfyReadDestinations.SHELF) { launchSingleTop = true }
-                },
+                onOpenShelf = { navController.navigateToTab(SatisfyReadDestinations.SHELF) },
                 onImportVideos = { videoPicker.launch(null) },
             )
         } else {
@@ -209,12 +208,10 @@ fun FeedScreen(container: AppContainer, navController: NavController) {
             TtsStatusStrip(
                 error = ttsState.error,
                 isLoading = ttsState.isLoading,
-                onOpenSettings = {
-                    navController.navigate(SatisfyReadDestinations.SETTINGS) { launchSingleTop = true }
-                },
+                onOpenSettings = { navController.navigateToTab(SatisfyReadDestinations.SETTINGS) },
             )
             SubtitleOverlay(text = ttsState.sentenceText)
-            BottomCapsule(
+            PlayerStrip(
                 title = ttsState.bookTitle.takeIf { ttsState.bookId != 0L }
                     ?: lastRead.book?.title
                     ?: "未选择书籍",
@@ -233,19 +230,13 @@ fun FeedScreen(container: AppContainer, navController: NavController) {
                         viewModel.persistSpeedSetting(next)
                     }
                 },
-                onOpenShelf = {
-                    navController.navigate(SatisfyReadDestinations.SHELF) { launchSingleTop = true }
-                },
                 onOpenToc = {
                     val bookId = ttsState.bookId.takeIf { it != 0L } ?: lastRead.book?.id
                     if (bookId != null) {
                         navController.navigate(SatisfyReadDestinations.toc(bookId)) { launchSingleTop = true }
                     } else {
-                        navController.navigate(SatisfyReadDestinations.SHELF) { launchSingleTop = true }
+                        navController.navigateToTab(SatisfyReadDestinations.SHELF)
                     }
-                },
-                onOpenSettings = {
-                    navController.navigate(SatisfyReadDestinations.SETTINGS) { launchSingleTop = true }
                 },
             )
         }

@@ -114,6 +114,7 @@ dependencies {
 
     implementation(libs.youtubedl.library)
     implementation(libs.youtubedl.ffmpeg)
+    implementation(libs.haze)
 
     implementation(libs.kotlinx.coroutines.android)
 

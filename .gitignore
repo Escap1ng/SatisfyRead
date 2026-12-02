@@ -21,3 +21,6 @@ Thumbs.db
 
 # Logs
 *.log
+
+# 工作区根目录的便捷 APK 副本（构建产物，不入库）
+/SatisfyRead-release.apk

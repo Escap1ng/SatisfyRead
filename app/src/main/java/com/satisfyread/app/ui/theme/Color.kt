@@ -47,3 +47,11 @@ val SatisfyReadDarkColorScheme = darkColorScheme(
     onSurfaceVariant = Color(0xFFBFC9C1),
     outline = Color(0xFF8A938C),
 )
+
+// 悬浮导航栏：半透明深色底（毛玻璃唯一 tint 层，勿再叠加 backgroundColor）；选中圆底用 MaterialTheme.colorScheme.primary（主题色变量）
+val FloatingNavSurface = Color(0xB3101511)
+val FloatingNavUnselected = Color(0xFFBFC9C1)
+val FloatingNavSelected = Color(0xFFFFFFFF)
+
+// feed 播放条底
+val PlayerStripSurface = Color(0x99101511)
