@@ -11,6 +11,7 @@ import com.satisfyread.app.data.tts.TtsEngineCatalog
 import com.satisfyread.app.data.tts.TtsEngineInfo
 import com.satisfyread.app.di.AppContainer
 import com.satisfyread.app.domain.model.ReaderSettings
+import com.satisfyread.app.domain.model.SubtitleSize
 import com.satisfyread.app.domain.model.ThemeMode
 import com.satisfyread.app.domain.repository.SettingsRepository
 import com.satisfyread.app.ui.tts.setTtsEngine
@@ -102,6 +103,10 @@ class SettingsViewModel(
 
     fun setDynamicColor(enabled: Boolean) {
         viewModelScope.launch { settingsRepository.setDynamicColor(enabled) }
+    }
+
+    fun setSubtitleSize(size: SubtitleSize) {
+        viewModelScope.launch { settingsRepository.setSubtitleSize(size) }
     }
 
     companion object {

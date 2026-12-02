@@ -100,6 +100,14 @@ class VideoPoolWorker(
         }
 
         val stillShort = container.videoRepository.countAvailable() < settings.poolTarget
+        val status = when {
+            downloaded > 0 && stillShort -> "补充 $downloaded 个（未达目标）"
+            downloaded > 0 -> "补充 $downloaded 个"
+            hadError -> "失败，稍后自动重试"
+            else -> "无需补充"
+        }
+        runCatching { container.settingsRepository.recordFetch(System.currentTimeMillis(), status) }
+            .onFailure { Log.w(TAG, "record fetch status failed", it) }
         return when {
             downloaded > 0 && stillShort -> Result.retry()
             downloaded == 0 && hadError && runAttemptCount < 1 -> Result.retry()

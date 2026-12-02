@@ -214,7 +214,7 @@ fun FeedScreen(container: AppContainer, navController: NavController) {
                 isLoading = ttsState.isLoading,
                 onOpenSettings = { navController.navigateToTab(SatisfyReadDestinations.SETTINGS) },
             )
-            SubtitleOverlay(text = ttsState.sentenceText)
+            SubtitleOverlay(text = ttsState.sentenceText, size = settings.subtitleSize)
             PlayerStrip(
                 title = ttsState.bookTitle.takeIf { ttsState.bookId != 0L }
                     ?: lastRead.book?.title

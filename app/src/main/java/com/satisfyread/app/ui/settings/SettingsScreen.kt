@@ -62,6 +62,7 @@ import androidx.navigation.NavController
 import com.satisfyread.app.BuildConfig
 import com.satisfyread.app.di.AppContainer
 import com.satisfyread.app.domain.model.ReaderSettings
+import com.satisfyread.app.domain.model.SubtitleSize
 import com.satisfyread.app.domain.model.ThemeMode
 import com.satisfyread.app.playback.tts.SleepTimer
 import com.satisfyread.app.ui.navigation.GlassTopBar
@@ -167,6 +168,25 @@ fun SettingsScreen(container: AppContainer, navController: NavController) {
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+
+                Spacer(modifier = Modifier.height(12.dp))
+                Text(text = "字幕字号", style = MaterialTheme.typography.titleSmall)
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.padding(top = 4.dp),
+                ) {
+                    SUBTITLE_SIZE_OPTIONS.forEach { (size, label) ->
+                        FilterChip(
+                            selected = settings.subtitleSize == size,
+                            onClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                viewModel.setSubtitleSize(size)
+                            },
+                            label = { Text(label) },
+                            shape = MaterialTheme.shapes.small,
+                        )
+                    }
+                }
             }
 
             Spacer(modifier = Modifier.height(12.dp))
@@ -273,6 +293,14 @@ fun SettingsScreen(container: AppContainer, navController: NavController) {
                     text = "待看 $availableVideos / ${settings.poolTarget}",
                     style = MaterialTheme.typography.titleSmall,
                 )
+                settings.lastFetchAt?.let { at ->
+                    Text(
+                        text = "上次补充：${formatLastFetch(at)} · ${settings.lastFetchStatus ?: "完成"}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 4.dp),
+                    )
+                }
                 Text(
                     text = "后台按关键词抓取竖屏短视频（720p/1080p MP4），仅在满足网络条件时运行；失败可改用书架里的本地视频导入。",
                     style = MaterialTheme.typography.bodySmall,
@@ -537,6 +565,22 @@ private fun formatSpeedLabel(speed: Float): String {
 }
 
 private val SLEEP_TIMER_OPTIONS = listOf(15, 30, 45, 60)
+
+private val SUBTITLE_SIZE_OPTIONS = listOf(
+    SubtitleSize.SMALL to "小",
+    SubtitleSize.MEDIUM to "标准",
+    SubtitleSize.LARGE to "大",
+)
+
+private fun formatLastFetch(timestamp: Long): String {
+    val elapsedMinutes = ((System.currentTimeMillis() - timestamp) / 60_000L).toInt()
+    return when {
+        elapsedMinutes < 1 -> "刚刚"
+        elapsedMinutes < 60 -> "$elapsedMinutes 分钟前"
+        elapsedMinutes < 60 * 24 -> "${elapsedMinutes / 60} 小时前"
+        else -> "${elapsedMinutes / (60 * 24)} 天前"
+    }
+}
 
 private val THEME_MODE_OPTIONS = listOf(
     ThemeMode.SYSTEM to "跟随系统",

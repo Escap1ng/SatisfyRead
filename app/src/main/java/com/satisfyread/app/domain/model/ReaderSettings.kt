@@ -9,6 +9,8 @@ data class ReadingProgress(
 
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
 
+enum class SubtitleSize { SMALL, MEDIUM, LARGE }
+
 data class ReaderSettings(
     val ttsSpeed: Float = DEFAULT_TTS_SPEED,
     val whiteNoiseVolume: Float = DEFAULT_WHITE_NOISE_VOLUME,
@@ -19,6 +21,9 @@ data class ReaderSettings(
     val videoHeightCap: Int = DEFAULT_VIDEO_HEIGHT_CAP,
     val themeMode: ThemeMode = ThemeMode.LIGHT,
     val dynamicColor: Boolean = false,
+    val subtitleSize: SubtitleSize = SubtitleSize.MEDIUM,
+    val lastFetchAt: Long? = null,
+    val lastFetchStatus: String? = null,
     val progress: ReadingProgress? = null,
 ) {
     companion object {

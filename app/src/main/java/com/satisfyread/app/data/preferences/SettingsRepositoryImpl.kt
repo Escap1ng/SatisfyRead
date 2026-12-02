@@ -13,6 +13,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.satisfyread.app.domain.model.ReaderSettings
 import com.satisfyread.app.domain.model.ReadingProgress
+import com.satisfyread.app.domain.model.SubtitleSize
 import com.satisfyread.app.domain.model.ThemeMode
 import com.satisfyread.app.domain.repository.SettingsRepository
 import java.io.IOException
@@ -87,6 +88,17 @@ class SettingsRepositoryImpl(
         dataStore.edit { prefs -> prefs[Keys.DYNAMIC_COLOR] = enabled }
     }
 
+    override suspend fun setSubtitleSize(size: SubtitleSize) {
+        dataStore.edit { prefs -> prefs[Keys.SUBTITLE_SIZE] = size.name }
+    }
+
+    override suspend fun recordFetch(at: Long, status: String) {
+        dataStore.edit { prefs ->
+            prefs[Keys.LAST_FETCH_AT] = at
+            prefs[Keys.LAST_FETCH_STATUS] = status
+        }
+    }
+
     override suspend fun saveProgress(bookId: Long, chapterIndex: Int, sentenceIndex: Int, charOffset: Int) {
         dataStore.edit { prefs ->
             prefs[Keys.PROGRESS_BOOK_ID] = bookId
@@ -127,6 +139,11 @@ class SettingsRepositoryImpl(
                 ThemeMode.entries.firstOrNull { it.name == name }
             } ?: ReaderSettings().themeMode,
             dynamicColor = this[Keys.DYNAMIC_COLOR] ?: false,
+            subtitleSize = this[Keys.SUBTITLE_SIZE]?.let { name ->
+                SubtitleSize.entries.firstOrNull { it.name == name }
+            } ?: SubtitleSize.MEDIUM,
+            lastFetchAt = this[Keys.LAST_FETCH_AT],
+            lastFetchStatus = this[Keys.LAST_FETCH_STATUS],
             progress = readProgress(),
         )
     }
@@ -151,6 +168,9 @@ class SettingsRepositoryImpl(
         val VIDEO_HEIGHT_CAP = intPreferencesKey("video_height_cap")
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val DYNAMIC_COLOR = booleanPreferencesKey("dynamic_color")
+        val SUBTITLE_SIZE = stringPreferencesKey("subtitle_size")
+        val LAST_FETCH_AT = longPreferencesKey("last_fetch_at")
+        val LAST_FETCH_STATUS = stringPreferencesKey("last_fetch_status")
         val PROGRESS_BOOK_ID = longPreferencesKey("progress_book_id")
         val PROGRESS_CHAPTER = intPreferencesKey("progress_chapter_index")
         val PROGRESS_SENTENCE = intPreferencesKey("progress_sentence_index")
