@@ -56,8 +56,8 @@ val SatisfyReadDarkColorScheme = darkColorScheme(
 )
 
 // 玻璃悬浮层：单层 tint（haze backgroundColor 必须留 Transparent，勿叠加）
-val NavGlassTintLight = Color(0x80FFF8F7)
-val NavGlassTintDark = Color(0x801A1112)
+val NavGlassTintLight = Color(0x4DFFF8F7)
+val NavGlassTintDark = Color(0x5E1A1112)
 val NavGlassBorderLight = Color(0x80FFFFFF)
 val NavGlassBorderDark = Color(0x26FFFFFF)
 val NavUnselectedLight = Color(0xFF524345)
