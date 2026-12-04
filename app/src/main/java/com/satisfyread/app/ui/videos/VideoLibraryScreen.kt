@@ -70,7 +70,10 @@ fun VideoLibraryScreen(container: AppContainer, navController: NavController) {
                 Text("导入视频文件夹")
             }
             if (ordered.isEmpty()) {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Box(
+                    modifier = Modifier.fillMaxSize().padding(bottom = 104.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
                     Text(
                         text = "还没有视频。导入本地视频文件夹，或在设置里补充在线视频池。",
                         style = MaterialTheme.typography.bodyLarge,

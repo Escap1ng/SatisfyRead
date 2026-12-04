@@ -13,6 +13,8 @@ enum class SubtitleSize { SMALL, MEDIUM, LARGE }
 
 enum class VideoTabMode { LIBRARY, FEED }
 
+enum class HomeTab { SHELF, VIDEOS }
+
 data class ReaderSettings(
     val ttsSpeed: Float = DEFAULT_TTS_SPEED,
     val whiteNoiseVolume: Float = DEFAULT_WHITE_NOISE_VOLUME,
@@ -25,6 +27,8 @@ data class ReaderSettings(
     val dynamicColor: Boolean = false,
     val subtitleSize: SubtitleSize = SubtitleSize.MEDIUM,
     val videoTabMode: VideoTabMode = VideoTabMode.LIBRARY,
+    val homeTab: HomeTab = HomeTab.SHELF,
+    val scanFolderUri: String? = null,
     val lastFetchAt: Long? = null,
     val lastFetchStatus: String? = null,
     val progress: ReadingProgress? = null,

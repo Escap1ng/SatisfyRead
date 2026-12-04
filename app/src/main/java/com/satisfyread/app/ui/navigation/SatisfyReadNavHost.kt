@@ -1,14 +1,17 @@
 package com.satisfyread.app.ui.navigation
 
 import android.app.Activity
-import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -31,12 +34,17 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.satisfyread.app.di.AppContainer
+import com.satisfyread.app.domain.model.HomeTab
 import com.satisfyread.app.domain.model.ReaderSettings
 import com.satisfyread.app.domain.model.VideoTabMode
 import com.satisfyread.app.playback.tts.TtsPlaybackBus
 import com.satisfyread.app.ui.player.PlayerScreen
 import com.satisfyread.app.ui.reader.ReaderScreen
+import com.satisfyread.app.ui.settings.AboutSettingsScreen
+import com.satisfyread.app.ui.settings.AppearanceSettingsScreen
+import com.satisfyread.app.ui.settings.ReadingSettingsScreen
 import com.satisfyread.app.ui.settings.SettingsScreen
+import com.satisfyread.app.ui.settings.VideoSettingsScreen
 import com.satisfyread.app.ui.shelf.ShelfScreen
 import com.satisfyread.app.ui.theme.LocalIsDarkTheme
 import com.satisfyread.app.ui.theme.Motion
@@ -51,6 +59,10 @@ object SatisfyReadDestinations {
     const val SHELF = "shelf"
     const val VIDEOS = "videos"
     const val SETTINGS = "settings"
+    const val SETTINGS_APPEARANCE = "settings/appearance"
+    const val SETTINGS_READING = "settings/reading"
+    const val SETTINGS_VIDEO = "settings/video"
+    const val SETTINGS_ABOUT = "settings/about"
     const val READER = "reader/{bookId}"
     const val PLAYER = "player/{videoId}"
 
@@ -66,14 +78,14 @@ fun NavController.navigateToTab(route: String) {
     }
 }
 
-// 页签推过渡方向：按页签顺序决定左/右，非页签路由默认向前
-private fun tabDirection(fromRoute: String?, toRoute: String?): Int {
-    val routes = SatisfyReadTabs.items.map { it.route }
-    val from = routes.indexOf(fromRoute)
-    val to = routes.indexOf(toRoute)
-    if (from < 0 || to < 0 || from == to) return 1
-    return if (to > from) 1 else -1
-}
+// 页签切换保持最简：只做短交叉淡入淡出
+// 页签是首页级（带底部导航），其余为二级页
+private fun isTabRoute(route: String?): Boolean =
+    SatisfyReadTabs.items.any { it.route == route }
+
+// from 是页签、to 是二级页
+private fun isSubPageEntry(from: String?, to: String?): Boolean =
+    isTabRoute(from) && !isTabRoute(to)
 
 @Composable
 fun SatisfyReadNavHost(container: AppContainer) {
@@ -83,6 +95,15 @@ fun SatisfyReadNavHost(container: AppContainer) {
     val currentRoute = backStackEntry?.destination?.route
     val tabRoutes = remember { SatisfyReadTabs.items.map { it.route } }
     val showNavBar = currentRoute in tabRoutes
+
+    // 启动页面设置需在 NavHost 建图前读到，避免先落在书架再跳转
+    var startRoute by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(Unit) {
+        startRoute = when (container.settingsRepository.settings.first().homeTab) {
+            HomeTab.SHELF -> SatisfyReadDestinations.SHELF
+            HomeTab.VIDEOS -> SatisfyReadDestinations.VIDEOS
+        }
+    }
 
     // 冷启动续读：不论落在哪个页签，恢复上次阅读位置的音频
     val controller = LocalTtsController.current
@@ -112,30 +133,45 @@ fun SatisfyReadNavHost(container: AppContainer) {
         onDispose { }
     }
 
+    val resolvedStart = startRoute
+    if (resolvedStart == null) {
+        Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
+        return
+    }
+
     Box(modifier = Modifier.fillMaxSize()) {
         Box(modifier = Modifier.fillMaxSize().haze(hazeState)) {
             NavHost(
                 navController = navController,
-                startDestination = SatisfyReadDestinations.SHELF,
+                startDestination = resolvedStart,
+                // 页签之间短淡化；二级页从右侧整页切入、返回时向右退出
                 enterTransition = {
-                    val dir = tabDirection(initialState.destination.route, targetState.destination.route)
-                    fadeIn(tween(Motion.TAB_MS, easing = FastOutSlowInEasing)) +
-                        slideInHorizontally(tween(Motion.TAB_MS, easing = FastOutSlowInEasing)) { dir * it / 12 }
+                    if (isSubPageEntry(initialState.destination.route, targetState.destination.route)) {
+                        slideInHorizontally(tween(Motion.SUBPAGE_MS)) { it }
+                    } else {
+                        fadeIn(tween(Motion.TAB_MS))
+                    }
                 },
                 exitTransition = {
-                    val dir = tabDirection(initialState.destination.route, targetState.destination.route)
-                    fadeOut(tween(Motion.TAB_MS, easing = FastOutSlowInEasing)) +
-                        slideOutHorizontally(tween(Motion.TAB_MS, easing = FastOutSlowInEasing)) { -dir * it / 12 }
+                    when {
+                        isSubPageEntry(initialState.destination.route, targetState.destination.route) ->
+                            ExitTransition.None
+                        else -> fadeOut(tween(Motion.TAB_MS))
+                    }
                 },
                 popEnterTransition = {
-                    val dir = tabDirection(initialState.destination.route, targetState.destination.route)
-                    fadeIn(tween(Motion.TAB_MS, easing = FastOutSlowInEasing)) +
-                        slideInHorizontally(tween(Motion.TAB_MS, easing = FastOutSlowInEasing)) { dir * it / 12 }
+                    if (isSubPageEntry(targetState.destination.route, initialState.destination.route)) {
+                        EnterTransition.None
+                    } else {
+                        fadeIn(tween(Motion.TAB_MS))
+                    }
                 },
                 popExitTransition = {
-                    val dir = tabDirection(initialState.destination.route, targetState.destination.route)
-                    fadeOut(tween(Motion.TAB_MS, easing = FastOutSlowInEasing)) +
-                        slideOutHorizontally(tween(Motion.TAB_MS, easing = FastOutSlowInEasing)) { -dir * it / 12 }
+                    if (isSubPageEntry(targetState.destination.route, initialState.destination.route)) {
+                        slideOutHorizontally(tween(Motion.SUBPAGE_MS)) { it }
+                    } else {
+                        fadeOut(tween(Motion.TAB_MS))
+                    }
                 },
             ) {
                 composable(SatisfyReadDestinations.SHELF) {
@@ -150,6 +186,18 @@ fun SatisfyReadNavHost(container: AppContainer) {
                 }
                 composable(SatisfyReadDestinations.SETTINGS) {
                     SettingsScreen(container = container, navController = navController)
+                }
+                composable(SatisfyReadDestinations.SETTINGS_APPEARANCE) {
+                    AppearanceSettingsScreen(container = container, navController = navController)
+                }
+                composable(SatisfyReadDestinations.SETTINGS_READING) {
+                    ReadingSettingsScreen(container = container, navController = navController)
+                }
+                composable(SatisfyReadDestinations.SETTINGS_VIDEO) {
+                    VideoSettingsScreen(container = container, navController = navController)
+                }
+                composable(SatisfyReadDestinations.SETTINGS_ABOUT) {
+                    AboutSettingsScreen(container = container, navController = navController)
                 }
                 composable(
                     route = SatisfyReadDestinations.READER,

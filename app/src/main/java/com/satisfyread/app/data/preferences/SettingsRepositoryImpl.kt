@@ -11,6 +11,7 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.satisfyread.app.domain.model.HomeTab
 import com.satisfyread.app.domain.model.ReaderSettings
 import com.satisfyread.app.domain.model.ReadingProgress
 import com.satisfyread.app.domain.model.SubtitleSize
@@ -97,6 +98,16 @@ class SettingsRepositoryImpl(
         dataStore.edit { prefs -> prefs[Keys.VIDEO_TAB_MODE] = mode.name }
     }
 
+    override suspend fun setHomeTab(tab: HomeTab) {
+        dataStore.edit { prefs -> prefs[Keys.HOME_TAB] = tab.name }
+    }
+
+    override suspend fun setScanFolderUri(uri: String?) {
+        dataStore.edit { prefs ->
+            if (uri == null) prefs.remove(Keys.SCAN_FOLDER_URI) else prefs[Keys.SCAN_FOLDER_URI] = uri
+        }
+    }
+
     override suspend fun recordFetch(at: Long, status: String) {
         dataStore.edit { prefs ->
             prefs[Keys.LAST_FETCH_AT] = at
@@ -150,6 +161,10 @@ class SettingsRepositoryImpl(
             videoTabMode = this[Keys.VIDEO_TAB_MODE]?.let { name ->
                 VideoTabMode.entries.firstOrNull { it.name == name }
             } ?: VideoTabMode.LIBRARY,
+            homeTab = this[Keys.HOME_TAB]?.let { name ->
+                HomeTab.entries.firstOrNull { it.name == name }
+            } ?: HomeTab.SHELF,
+            scanFolderUri = this[Keys.SCAN_FOLDER_URI],
             lastFetchAt = this[Keys.LAST_FETCH_AT],
             lastFetchStatus = this[Keys.LAST_FETCH_STATUS],
             progress = readProgress(),
@@ -178,6 +193,8 @@ class SettingsRepositoryImpl(
         val DYNAMIC_COLOR = booleanPreferencesKey("dynamic_color")
         val SUBTITLE_SIZE = stringPreferencesKey("subtitle_size")
         val VIDEO_TAB_MODE = stringPreferencesKey("video_tab_mode")
+        val HOME_TAB = stringPreferencesKey("home_tab")
+        val SCAN_FOLDER_URI = stringPreferencesKey("scan_folder_uri")
         val LAST_FETCH_AT = longPreferencesKey("last_fetch_at")
         val LAST_FETCH_STATUS = stringPreferencesKey("last_fetch_status")
         val PROGRESS_BOOK_ID = longPreferencesKey("progress_book_id")

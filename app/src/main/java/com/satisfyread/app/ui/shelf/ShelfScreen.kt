@@ -1,5 +1,6 @@
 package com.satisfyread.app.ui.shelf
 
+import android.content.Intent
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -13,10 +14,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.Icon
@@ -45,7 +49,7 @@ import com.satisfyread.app.di.AppContainer
 import com.satisfyread.app.domain.model.Book
 import com.satisfyread.app.ui.navigation.GlassTopBar
 import com.satisfyread.app.ui.navigation.SatisfyReadDestinations
-import com.satisfyread.app.ui.theme.PrimaryButton
+import com.satisfyread.app.ui.theme.SecondaryButton
 import java.util.Locale
 
 private fun formatCharCount(count: Int): String =
@@ -84,6 +88,14 @@ fun ShelfScreen(container: AppContainer, navController: NavController) {
             }
         }
     }
+    val scanFolderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        if (uri != null) {
+            runCatching {
+                context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            viewModel.scanTxt(uri)
+        }
+    }
     LaunchedEffect(Unit) {
         viewModel.messages.collect { message ->
             Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
@@ -117,7 +129,7 @@ fun ShelfScreen(container: AppContainer, navController: NavController) {
         topBar = { GlassTopBar("书架") },
     ) { paddingValues ->
         Column(modifier = Modifier.fillMaxSize().padding(paddingValues)) {
-            PrimaryButton(
+            SecondaryButton(
                 onClick = {
                     txtPicker.launch(
                         arrayOf(
@@ -130,15 +142,29 @@ fun ShelfScreen(container: AppContainer, navController: NavController) {
                 },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                    .padding(horizontal = 16.dp)
+                    .padding(top = 12.dp, bottom = 4.dp),
             ) {
                 Text("导入图书")
+            }
+            TextButton(
+                onClick = { viewModel.requestScanTxt { scanFolderPicker.launch(null) } },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp),
+            ) {
+                Icon(Icons.Filled.Search, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(modifier = Modifier.width(6.dp))
+                Text("一键扫描 TXT")
             }
             if (importing) {
                 LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
             }
             if (books.isEmpty() && !importing) {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Box(
+                    modifier = Modifier.fillMaxSize().padding(bottom = 104.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
                     Text(
                         text = "还没有书籍，先导入一本吧（支持 TXT / EPUB / DOCX）",
                         style = MaterialTheme.typography.bodyLarge,

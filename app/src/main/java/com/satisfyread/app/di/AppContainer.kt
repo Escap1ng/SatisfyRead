@@ -18,7 +18,7 @@ import java.io.File
 
 class AppContainer(context: Context) {
 
-    private val appContext = context.applicationContext
+    val appContext = context.applicationContext
 
     val database: SatisfyReadDatabase by lazy {
         Room.databaseBuilder(appContext, SatisfyReadDatabase::class.java, SatisfyReadDatabase.NAME)

@@ -10,6 +10,7 @@ import androidx.media3.session.MediaController
 import com.satisfyread.app.data.tts.TtsEngineCatalog
 import com.satisfyread.app.data.tts.TtsEngineInfo
 import com.satisfyread.app.di.AppContainer
+import com.satisfyread.app.domain.model.HomeTab
 import com.satisfyread.app.domain.model.ReaderSettings
 import com.satisfyread.app.domain.model.SubtitleSize
 import com.satisfyread.app.domain.model.ThemeMode
@@ -112,6 +113,10 @@ class SettingsViewModel(
 
     fun setVideoTabMode(mode: VideoTabMode) {
         viewModelScope.launch { settingsRepository.setVideoTabMode(mode) }
+    }
+
+    fun setHomeTab(tab: HomeTab) {
+        viewModelScope.launch { settingsRepository.setHomeTab(tab) }
     }
 
     companion object {
