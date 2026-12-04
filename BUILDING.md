@@ -66,11 +66,11 @@ GRADLE="$HOME/.satisfyread-toolchain/gradle/gradle-8.11.1/bin/gradle"
 发布到 GitHub Release（标题与说明用中文）。**每个版本必须同时上传两个资产**（lite 内「安装在线视频组件」按版本号拼 full 资产名下载，缺一即 404）：
 
 ```bash
-git tag v0.2.0 && git push origin v0.2.0
-gh release create v0.2.0 \
-  app/build/outputs/apk/lite/release/app-lite-release.apk#SatisfyRead-v0.2.0-arm64-lite.apk \
-  app/build/outputs/apk/full/release/app-full-release.apk#SatisfyRead-v0.2.0-arm64-full.apk \
-  --title "v0.2.0" --notes "…"
+git tag v0.3.0 && git push origin v0.3.0
+gh release create v0.3.0 \
+  app/build/outputs/apk/lite/release/app-lite-release.apk#SatisfyRead-v0.3.0-arm64-lite.apk \
+  app/build/outputs/apk/full/release/app-full-release.apk#SatisfyRead-v0.3.0-arm64-full.apk \
+  --title "v0.3.0" --notes "…"
 ```
 
 注意：release 签名与 debug 不同，手机上从 debug 换装 release 必须先卸载旧版（应用数据会清空）。lite 与 full 同签名同 versionCode，互相覆盖安装不丢数据。
